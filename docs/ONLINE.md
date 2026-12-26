@@ -19,7 +19,7 @@ The site is static files, so there is no server of ours. The browsers connect to
 4. When all have loaded, or after 60 s, the host sends `go` with a time on its own clock. Guests know that clock from pings: they trust the quickest answers most and correct in steps too small to see.
 5. Each computer drives its own car with the normal physics and sends its state 30 times a second. The host also drives the computer rivals.
 6. A finished car reports its time. The host checks it, orders the table by time and sends the same table to everybody. That table is the result.
-7. The race closes when all people are home, 120 s after the first friend finished, or when the host ends it. Computer drivers still out get an estimated time, marked "about".
+7. The race closes when all people are home, 120 s after the first friend finished (200 s on the circuit), 180 s after the first computer rival finished (300 s on the circuit; never less than that rival's own time), or when the host ends it. Computer drivers still out get an estimated time, marked "about".
 
 ## Other people's cars
 

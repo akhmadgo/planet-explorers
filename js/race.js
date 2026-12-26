@@ -556,7 +556,12 @@ G.makeEvent = (def, opts = {}) => {
   function getAuto(skill = 0.97) { return auto[skill] ||= (drone ? makePilot : makeDriver)(ev, me, skill, { brave: 0, push: 0 }, seed * 977 + 5); }
   ev.autopilot = skill => rc?.pilot(me, 1 / 120, true) || getAuto(skill).drive(1 / 120, false);
   ev.auto = getAuto;                              // the driver object behind autopilot(), for tests
-  ev.recover = () => { me.vehicle.recover(); if (c) locate(me); };
+  ev.recover = () => { me.vehicle.recover(); if (!rc && !drone) unwedge(me.vehicle); if (c) locate(me); };
+  function unwedge(v) {                           // Recover among other cars (rivals park behind the finish): stand up on the nearest free spot behind or beside them, never further along the course
+    const clear = (x, z) => ev.units.every(o => o === me || o.gone || hyp(o.vehicle.x - x, o.vehicle.z - z) > 5); if (clear(v.x, v.z)) return;
+    const { x, z, yaw } = v, back = c ? c.yawC[c.near(x, z, me.i, 14)] : yaw, sx = -Math.sin(yaw), sz = -Math.cos(yaw), open = (p, q) => ev.units.every(o => { if (o === me || o.gone) return true; const dx = o.vehicle.x - p, dz = o.vehicle.z - q, a = dx * sx + dz * sz; return a < 0 || a > 18 || Math.abs(dx * sz - dz * sx) > 3; });
+    for (const lane of [true, false]) for (let r = 6; r <= 15; r += 3) for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const p = x + Math.sin(back + a) * r, q = z + Math.cos(back + a) * r; if (!clear(p, q) || lane && !open(p, q)) continue; v.place(p, q, yaw); v.recover(); if (clear(v.x, v.z)) return; }      // first a spot with the way ahead open
+  }
   ev.restart = restart;
   ev.need = need; ev.project = project;
   ev.adopt = id => {                              // the computer that drove this unit has gone: this one carries on from what it last saw
