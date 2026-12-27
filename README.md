@@ -1,10 +1,10 @@
 <h1><img src="docs/banner.jpg" alt="Planet Explorers. Walk, drive and fly on other worlds. Each has its own gravity and air." width="100%"></h1>
 
-A 3D game about exploring other worlds. Walk, drive and fly on Mars, the Moon, Titan, Europa and Proxima b, with an Earth desert to compare. Each world has its own gravity and air, so the same jump, landing or cloud of dust is different everywhere.
+A 3D game about exploring other worlds. Explore Mars, the Moon, Titan, Europa and Proxima b, with an Earth desert to compare: walk, drive, and fly where there is air. Each world has its own gravity and air, so the same jump, landing or cloud of dust is different everywhere.
 
 **[Play now in your browser](https://akhmadgo.github.io/planet-explorers/)**. Nothing to install. Best in Chrome on a computer.
 
-- **Explore:** walk, drive or fly anywhere on maps 3 km wide. The Moon and Europa have no air, so drones stay at home there. Visit a farm, bases, mines and ships. Mars, the Moon and the Earth desert use measured ground.
+- **Explore:** go anywhere on maps 3 km wide. Walk and drive on Mars, the Moon, Titan, Proxima b and Earth, and fly a drone on all of them but the Moon, which has no air. Europa is for driving only. Visit a farm, bases, mines and ships. Mars, the Moon and the Earth desert use measured ground.
 - **Travel:** fly between planets, or jump to another star.
 - **Story:** 13 missions on five worlds, about a small crew and the robots that work with them.
 - **Tour:** walk through a robot factory with a group, then watch a rocket launch.
