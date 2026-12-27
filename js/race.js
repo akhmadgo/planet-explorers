@@ -559,7 +559,7 @@ G.makeEvent = (def, opts = {}) => {
   ev.autopilot = skill => rc?.pilot(me, 1 / 120, true) || getAuto(skill).drive(1 / 120, false);
   ev.auto = getAuto;                              // the driver object behind autopilot(), for tests
   ev.recover = () => {
-    if (def.goBack && me.missed) { const g = ev.gates[me.next], i = c.ix(g.i - Math.round(26 / c.ds)), v = me.vehicle; v.reset(c.pts[i][0], c.pts[i][1], c.yawC[i]); me.px = v.x; me.py = v.y; me.pz = v.z; me.i = i; me.missed = me.behind = false; locate(me); return; }      // the event allows a missed gate to be tried again from just before it
+    if (def.goBack && me.missed) { const g = ev.gates[me.next], i = c.ix(g.i - Math.round(26 / c.ds)), v = me.vehicle; v.reset(c.pts[i][0], c.pts[i][1], c.yawC[i]); me.px = v.x; me.py = v.y; me.pz = v.z; me.i = i; me.s = i * c.ds + Math.round((me.s - i * c.ds) / c.L) * c.L * (c.closed ? 1 : 0); offT = noteT = 0; me.missed = me.behind = false; locate(me); return; }      // the event allows a missed gate to be tried again from just before it
     me.vehicle.recover(); if (c) locate(me); };
   ev.restart = restart;
   ev.need = need; ev.project = project;
