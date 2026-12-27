@@ -68,6 +68,18 @@ async function roam() {
   } catch (e) { ok(false, `${tag}: ${e.message}`); } } console.log(`free roam: ${n} starts`);
 }
 
+// R everywhere on every ground course, with others parked around: free ground, nobody inside anybody, and the vehicle drives on. Then two vehicles pushing head on: they come apart.
+async function again() {
+  let n = 0; for (const def of G.EVENTS.filter(e => e.points?.length > 2 && ['quad', 'buggy'].includes(e.vehicle) && !G.Racing?.on(e) && !e.rescue)) { const data = await L.worldData(def.world), ev = G.makeEvent({ ...def, limit: 1e5 }, { data, env: L.env(def.world), seed: 3 }), u = ev.units.find(q => q.player), c = ev.course, rnd = G.rng(5), others = ev.units.filter(q => q !== u), stop = { gas: 0, brake: 1, steer: 0, handbrake: true, lean: 0 };
+    driveTo(ev)(3.05, stop); const R = u.vehicle.radius; let bad = 0; const far = c.L - (c.closed ? 0 : 90);
+    for (let s = 10; s < far; s += Math.max(35, c.L / 14)) { n++; const i = c.ix(Math.round(s / c.ds)), lat = (rnd() - .5) * c.hw * 1.6, [x, z] = c.at(i, lat); others.forEach((o, k) => { const [a, b] = c.at(c.ix(i + k * 2), lat + (k - 1) * 1.5); o.vehicle.reset(a, b, c.yawC[i] + rnd() * 6); o.i = i; o.finished = true; });
+      u.vehicle.reset(x, z, rnd() * 6.28); u.i = i; u.s = s; u.missed = false; u.next = 1; u.finished = false; ev.result = null; ev.state = 'running'; ev.recover(); const v = u.vehicle, x1 = v.x, z1 = v.z, roll = Math.hypot(v.vx, v.vz), near = Math.min(99, ...others.map(o => Math.hypot(o.vehicle.x - v.x, o.vehicle.z - v.z))), rock = (data.rocks(v.x, v.z, 6) || []).some(k => (k.h ?? 1) > .3 && Math.hypot(k.x - v.x, k.z - v.z) < k.r + R * .5);
+      for (const o of others) { o.vehicle.reset(o.vehicle.x + 900, o.vehicle.z, 0); } const auto = G.EVENTS && ev.auto(.6); let far2 = 0; driveTo(ev, () => { far2 = Math.max(far2, Math.hypot(v.x - x1, v.z - z1)); })(6, () => auto.drive(1 / 120, false)); if (near < 2 * R || rock || roll < 3 || far2 < 7) { bad++; if (bad < 4) ok(false, `${def.id} R at ${s.toFixed(0)} m: ${near.toFixed(1)} m from the next vehicle, ${rock ? 'in a rock, ' : ''}rolling ${roll.toFixed(1)} m/s, ${far2.toFixed(1)} m in 6 s`); } } }
+  const def = G.EVENTS.find(e => e.kind === 'race' && ['quad', 'buggy'].includes(e.vehicle) && !G.Racing?.on(e) && !e.rescue), data = await L.worldData(def.world), ev = G.makeEvent(def, { data, env: L.env(def.world), seed: 3 }), [a, b] = ev.units, c = ev.course, gas = { drive: () => ({ gas: 1, brake: 0, steer: 0, handbrake: false, lean: 0 }) };
+  driveTo(ev)(3.05, {}); ev.units.slice(2).forEach((o, k) => o.vehicle.reset(o.vehicle.x + 500, o.vehicle.z + k * 20, 0)); const i = c.ix(20), [x, z] = c.at(i, 0), y = c.yawC[i], d = 1.7; a.vehicle.reset(x + Math.sin(y) * d, z + Math.cos(y) * d, y); b.vehicle.reset(x - Math.sin(y) * d, z - Math.cos(y) * d, y + Math.PI); const drove = [a, b].map(o => o.ai); for (const o of [a, b]) if (o.ai) o.ai = { ...o.ai, ...gas }; let out = 0, t = 0;
+  driveTo(ev, () => { t += 1 / 120; if (!out && ((b.vehicle.x - a.vehicle.x) * -Math.sin(y) + (b.vehicle.z - a.vehicle.z) * -Math.cos(y) < -3)) out = t; })(12, gas.drive()); ok(out > 0, 'two vehicles head on must come apart'); void drove; console.log(`R: ${n} places; head on, apart after ${out.toFixed(1)} s`);
+}
+
 async function one(id) {
   const def = G.EVENTS.find(e => e.id === id), rows = [], race = def.unit === 'place', f = v => v == null ? '-' : v.toFixed(1); let rivals = null, gate = 0;
   const plan = [[AUTO, 1], [AUTO, 2], [AUTO, 3], ...LEVELS.slice(0, -1).map(s => [s, 1]), [WEAK, 1], [WEAK, 2], [WEAK, 3], [MID, 7]], best = {};
@@ -87,7 +99,7 @@ async function one(id) {
 
 (async () => {
   if (arg && arg !== '--logic') { const r = await one(arg); console.log(process.send ? JSON.stringify(r) : JSON.stringify(r, null, 1)); if (process.send) process.send(r); process.exitCode = r.fails.length ? 1 : 0; return; }
-  const t0 = Date.now(); logic(); await roam(); if (arg !== '--logic' && G.EVENTS) {
+  const t0 = Date.now(); logic(); await roam(); await again(); if (arg !== '--logic' && G.EVENTS) {
     console.log('physics commits: ' + L.stamp()); catalogue(); await grids(); const list = G.EVENTS.filter(e => e.medals).map(e => e.id), out = {}, queue = list.slice();
     await Promise.all([...Array(Math.max(2, os.cpus().length - 2))].map(async () => { let id; while ((id = queue.shift())) await new Promise(done => { const p = cp.fork(__filename, [id], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] }); let err = ''; p.stderr.on('data', d => { err += d; }); p.on('message', m => { out[id] = m; }); p.on('exit', () => { if (!out[id]) fails.push(id + ': ' + err.slice(0, 400)); done(); }); }); }));
     const v = r => r.unit === 'place' ? r => r.time?.toFixed(0) : r => r.value == null ? 'fail' : r.value.toFixed(1), M = { gold: 'G', silver: 'S', bronze: 'B', null: '-' };
