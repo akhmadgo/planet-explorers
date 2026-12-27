@@ -2,9 +2,9 @@
 
 A 3D game about exploring other worlds. Explore Mars, the Moon, Titan, Europa and Proxima b, with an Earth desert to compare: walk, drive, and fly where there is air. Each world has its own gravity and air, so the same jump, landing or cloud of dust is different everywhere.
 
-[![Watch the trailer: a buggy in mid-jump over Europa with Jupiter behind it](docs/trailer.jpg)](data/site/trailer.mp4)
+[![Watch the trailer: a buggy in mid-jump over Europa with Jupiter behind it](docs/trailer.jpg)](https://akhmadgo.github.io/planet-explorers/data/site/trailer.mp4)
 
-**[Watch the trailer](data/site/trailer.mp4)** (50 seconds). Filmed in the game with extra cameras, finer light and more dust. Two shots, marked "Cinematic render", are staged for the film: the launch in the desert and the ship landing on Mars. In the game you visit that ship on the ground.
+**[Watch the trailer](https://akhmadgo.github.io/planet-explorers/data/site/trailer.mp4)** (50 seconds). Filmed in the game with extra cameras, finer light and more dust. Two shots, marked "Cinematic render", are staged for the film: the launch in the desert and the ship landing on Mars. In the game you visit that ship on the ground.
 
 **[Play now in your browser](https://akhmadgo.github.io/planet-explorers/)**. Nothing to install. Best in Chrome on a computer.
 
