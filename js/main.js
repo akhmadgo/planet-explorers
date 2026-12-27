@@ -3,7 +3,7 @@
 G.ALL_OPEN = true;                                              // every mission and race can be started from the beginning; false brings the locks back
 
 const STEP = 1 / 120, $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)');
-const ui = G.makeUI($('ui')), audio = G.makeAudio(), S = G.settings; G.Career.load();
+const ui = G.makeUI($('ui')), audio = G.makeAudio(), S = G.settings; G.Career.load(); G.Story.load();
 let R, cam, cams, pad, world = null, run = null, token = 0, last = 0, acc = 0, broken = 0;
 const t = globalThis.__t = { get run() { return run; }, get world() { return world; }, ui, audio, auto: 0, speed: 1, frames: [], errors: [], input: null };
 const fail = e => { t.errors.push(String(e?.stack || e)); console.error(e); };
@@ -101,7 +101,7 @@ function blended(draw) {
 }
 const focus = { x: 0, y: 0, z: 0 };
 function frame(dt, warm) {
-  const r = run, p = r.me.v;
+  const r = run, p = r.me.v, free = r.me.u?.free > 0; if (free && !r.free) cams.reset(view()); r.free = free;     // R moved it: look along the course again
   for (const c of r.cast) c.model.update(c.v, dt); r.me.model.firstPerson?.(eyes());
   cams.update(dt || STEP, p, world, { calm: calm.matches, held: held(), eye: r.me.model.eye }); focus.x = p.x; focus.y = p.y; focus.z = p.z;
   r.view.update(p); r.fx.update(r.cast.filter(c => !c.v.gone).map(c => c.v), dt, cam); world.update(cam, focus, dt); r.ground = p.y - world.ground(p.x, p.z);
