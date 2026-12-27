@@ -18,7 +18,7 @@ A 3D game about exploring other worlds. Walk, drive and fly on Mars, the Moon, T
 | ![A drone race with the controller in hand](docs/drone-race.jpg) <br> Flying a drone in thin Mars air | ![Buggies racing on the Moon](docs/moon-race.jpg) <br> The Apollo 17 landing site |
 | ![A tour group in the factory](docs/factory.jpg) <br> The robot factory tour | ![A ship in front of a wormhole](docs/jump.jpg) <br> The jump to Proxima (fiction) |
 
-The picture at the top is the game's own scene, filmed with extra cameras and more light samples than the live game uses. The eight pictures above are the live game.
+The picture at the top is the game's own scene, filmed with an extra camera, finer light and more falling ice than the live game shows. The eight pictures above are the live game.
 
 Looking for car racing? That is a game of its own now: [Fast Racing](https://github.com/akhmadgo/fast-racing).
 
