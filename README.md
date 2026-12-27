@@ -1,34 +1,34 @@
-# Planet racers
+<h1><img src="docs/banner.jpg" alt="Planet Explorers. Walk, drive and fly on other worlds. Each has its own gravity and air." width="100%"></h1>
 
-A 3D racing game on other worlds that runs in the browser. Race, fly and walk on Mars, the Moon, Titan and Europa, with an Earth desert to compare and Proxima b to explore. Each world has its own gravity and air.
+A 3D game about exploring other worlds. Explore Mars, the Moon, Titan, Europa and Proxima b, with an Earth desert to compare: walk, drive, and fly where there is air. Each world has its own gravity and air, so the same jump, landing or cloud of dust is different everywhere.
 
-**[Play now in your browser](https://akhmadgo.github.io/planet-racers/)**. Nothing to install. Best in Chrome on a computer.
+**[Play now in your browser](https://akhmadgo.github.io/planet-explorers/)**. Nothing to install. Best in Chrome on a computer.
 
-Looking for car racing? That is a game of its own now: [Fast Racing](https://github.com/akhmadgo/fast-racing).
-
-[![Title screen: a buggy on Mars and a row of planets to choose from](docs/title.jpg)](https://akhmadgo.github.io/planet-racers/)
-
-- **Races:** 20 events with a quad bike, a desert buggy and a drone: races, time trials, long jumps, deliveries and precise landings. Computer rivals use the same physics as you.
-- **Race friends:** open a room, send the link, and race up to five friends live. No account.
+- **Explore:** go anywhere on maps 3 km wide. Walk and drive on Mars, the Moon, Titan, Proxima b and Earth, and fly a drone on all of them but the Moon, which has no air. Europa is for driving only. Visit a farm, bases, mines and ships. Mars, the Moon and the Earth desert use measured ground.
+- **Travel:** fly between planets, or jump to another star.
 - **Story:** 13 missions on five worlds, about a small crew and the robots that work with them.
 - **Tour:** walk through a robot factory with a group, then watch a rocket launch.
-- **Explore:** walk, drive or fly anywhere. Visit a farm, bases, mines and ships.
-- **Travel:** fly between planets, or jump to another star.
+- **Race:** 20 events with a quad bike, a desert buggy and a drone: races, time trials, long jumps, deliveries and precise landings. Computer rivals use the same physics as you.
+- **Race friends:** open a room, send the link, and race up to five friends live. No account.
 
 | | |
 |---|---|
-| ![Buggies racing on the Moon](docs/moon-race.jpg) <br> Racing at the Apollo 17 landing site | ![Buggies on the starting grid on ice, with Jupiter in the sky](docs/europa.jpg) <br> The start between two ice ridges on Europa |
-| ![A drone race with the controller in hand](docs/drone-race.jpg) <br> Flying a drone in thin Mars air | ![A robot waving in a greenhouse](docs/farm.jpg) <br> The Mars farm |
-| ![A tour group in the factory](docs/factory.jpg) <br> The robot factory tour | ![A lander taking off from the Moon](docs/launch.jpg) <br> A launch from the Moon |
-| ![A buggy on Titan](docs/titan.jpg) <br> Titan | ![A ship in front of a wormhole](docs/jump.jpg) <br> The jump to Proxima (fiction) |
+| ![A robot waving in a greenhouse](docs/farm.jpg) <br> The Mars farm | ![A lander taking off from the Moon](docs/launch.jpg) <br> A launch from the Moon |
+| ![Buggies on the starting grid on ice, with Jupiter in the sky](docs/europa.jpg) <br> Between two ice ridges on Europa | ![A buggy on Titan](docs/titan.jpg) <br> Titan |
+| ![A drone race with the controller in hand](docs/drone-race.jpg) <br> Flying a drone in thin Mars air | ![Buggies racing on the Moon](docs/moon-race.jpg) <br> The Apollo 17 landing site |
+| ![A tour group in the factory](docs/factory.jpg) <br> The robot factory tour | ![A ship in front of a wormhole](docs/jump.jpg) <br> The jump to Proxima (fiction) |
+
+The picture at the top is the game's own scene, filmed with an extra camera, finer light and more falling ice than the live game shows. The eight pictures above are the live game.
+
+Looking for car racing? That is a game of its own now: [Fast Racing](https://github.com/akhmadgo/fast-racing).
 
 ## Play it on your computer
 
 You need [Node.js](https://nodejs.org) 20 or newer and a browser with WebGL 2. The first load needs the internet, because three.js and the font come from a CDN.
 
 ```sh
-git clone https://github.com/akhmadgo/planet-racers.git
-cd planet-racers
+git clone https://github.com/akhmadgo/planet-explorers.git
+cd planet-explorers
 npm start
 ```
 
@@ -79,7 +79,7 @@ The computers in a room connect directly to each other, so the people in it can 
 | Earth, Imperial Sand Dunes | Measured | 9.795 m/s² | Worked out from measurements |
 | Titan | Generated | 1.354 m/s² | From the Huygens probe |
 | Europa | Generated, with published ridge sizes | 1.315 m/s² | None |
-| Proxima b | Invented | Estimated | Invented |
+| Proxima b | Invented | 10.05 m/s², estimated | Invented |
 
 The game marks facts as measured, plausible or fiction, and lists its sources under **Real numbers** on the title screen. [docs/REALISM.md](docs/REALISM.md) explains the physics, how it was checked and where it is weak.
 
