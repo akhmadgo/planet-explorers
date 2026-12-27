@@ -6,7 +6,6 @@ All physics uses SI units and a fixed step of 1/120 s, whatever the frame rate. 
 
 - **Quad and buggy** (`js/ground.js`): a rigid body with suspension, four tyres, motor torque and power limits, a leaning rider, and soft ground that adds drag and takes away grip. The rider's suit adds mass that depends on the world.
 - **Drone** (`js/sim.js`): a 1.8 kg helicopter with two rotors on one shaft. Lift depends on air density. It cannot fly on the Moon, so no drone is offered there.
-- **Single-seater** (`js/formula.js`): four slick tyres that lose grip per newton as the load grows, temperature and wear, downforce and drag that grow with the square of speed, eight gears, and a 120 kW electric boost. Reached in tests: 0 to 100 km/h in 2.6 s (published about 2.6 s), 333 km/h (about 330), 5.7 g of braking (5.2 to 5.8 g), 1.9 g of cornering at 54 km/h and 5.0 g at 302 km/h (4 to 6.5 g). Downforce and drag areas are estimates chosen to match those figures. Tyres wear 2.5 times as fast as in a real race. The driving help moves only the controls and never adds grip.
 - **Crash damage** (`G.crashLevel` in `js/explore.js`): decided by the speed of the hit. A drone is beyond repair above 7 m/s, a quad above 16.5 m/s and a buggy above 19.5 m/s. These limits, and the 8-second repair, are choices made for the game.
 - **Walking** (`js/walker.js`): step length, speed, jumps and slipping follow gravity, suit mass and slope.
 - **Ships** (`js/ships.js`): launches use thrust, falling mass, gravity and air.

@@ -30,7 +30,7 @@ const courseLength = d => { const p = d.points || []; let L = 0; for (let i = 1;
 
 // ---------- car states: 70 bytes each, little endian ----------
 const HEAD = 3, SIZE = 70, MAGIC = 0x50;
-const F = { air: 1, crashed: 2, hand: 4, away: 8, done: 16, free: 128 };      // free: just recovered, no car can touch it
+const F = { air: 1, crashed: 2, hand: 4, away: 8, done: 16 };
 const B8 = v => Math.round(clamp(v || 0, 0, 1) * 255), S8 = v => Math.round(clamp(v || 0, -1, 1) * 127), S16 = (v, k) => Math.round(clamp((v || 0) * k, -32767, 32767));
 function encode(race, list) {
   const n = min(list.length, MAX_CARS), b = new ArrayBuffer(HEAD + n * SIZE), d = new DataView(b); d.setUint8(0, MAGIC); d.setUint8(1, race & 255); d.setUint8(2, n);
@@ -53,7 +53,7 @@ const HP = v => { const h = v.health, s = h?.susp || []; return h ? [h.fwing, h.
 function readCar(u, t, away) {                             // the state of a car that this computer drives
   const v = u.vehicle, w = v.wheels, V = v.V, was = u.net ||= { tele: 0 }; if (was.x !== undefined && hypot(v.cx - was.x, v.cz - was.z) > 3 + v.speed * 0.5 || was.down && v.state !== 'crashed') was.tele++; was.x = v.cx; was.z = v.cz; was.down = v.state === 'crashed';
   return { id: u.id, t, p: [v.cx, v.cy, v.cz], q: [...v.q], v: [v.vx, v.vy, v.vz], o: [v.ox, v.oy, v.oz], steer: v.steer, gas: v.gas, brake: v.brake, lx: v.leanX, lz: v.leanZ, comp: w.map((q, i) => q.comp / V.travel[i >> 1]), om: w.map(q => q.omega),
-    flags: (v.airborne ? F.air : 0) | (v.state === 'crashed' ? F.crashed : 0) | (v.hand ? F.hand : 0) | (away ? F.away : 0) | (u.finished ? F.done : 0) | (u.free > 0 ? F.free : 0),
+    flags: (v.airborne ? F.air : 0) | (v.state === 'crashed' ? F.crashed : 0) | (v.hand ? F.hand : 0) | (away ? F.away : 0) | (u.finished ? F.done : 0),
     touch: w.reduce((n, q, i) => n | (q.contact ? 1 << i : 0), 0), slip: v.slip, damage: v.damage, energy: v.energy, health: HP(v), gear: clamp(v.gear | 0, -1, 8), passed: u.passed, tele: was.tele };
 }
 
@@ -125,7 +125,7 @@ class Race {
     for (const g of m.grid) if (!this.mine(g)) this.tracks.set(g.id, new Track()); }
   mine(g) { return g.id === this.sess.id || g.driver && this.sess.role === 'host'; }
   players() { return this.grid.map(g => ({ id: g.id, name: g.name, color: g.color, driver: g.driver, skill: g.skill, control: g.id === this.sess.id ? 'me' : g.driver && this.sess.role === 'host' ? 'ai' : 'remote' })); }
-  place = (u, dt) => { const k = this.tracks.get(u.id); if (!k) return; const s = k.newest; k.place(u.vehicle, this.t, dt); if (s) { u.free = s.flags & F.free ? 1 : 0; u.away = !!(s.flags & F.away) || k.quiet(this.t); if (!u.finished) this.ev.setPassed(u, s.passed); } };
+  place = (u, dt) => { const k = this.tracks.get(u.id); if (!k) return; const s = k.newest; k.place(u.vehicle, this.t, dt); if (s) { u.away = !!(s.flags & F.away) || k.quiet(this.t); if (!u.finished) this.ev.setPassed(u, s.passed); } };
   left() { const T = this.table?.filter(r => r.st === 'done' && r.id < 100).map(r => r.ms / 1000); return T?.length && !this.final && this.at != null ? max(0, WAIT - (this.t - min(...T))) : null; }      // seconds before the race is closed for those still driving
   bind(ev) { this.ev = ev; this.apply(); this.promote(); }
   promote() { if (this.sess.role !== 'host') return; for (const g of this.grid) if (g.driver) { this.ev?.adopt(g.id); this.lent.delete(g.id); this.tracks.delete(g.id); } }      // this computer became the host: the computer rivals are ours now

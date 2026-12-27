@@ -1,13 +1,14 @@
 # Planet racers
 
-A 3D racing game that runs in the browser. Race a single-seater on an asphalt circuit, alone or against friends, or drive, fly and walk on Mars, the Moon, an Earth desert, Titan and Proxima b, each with its own gravity and air.
+A 3D racing game on other worlds that runs in the browser. Race, fly and walk on Mars, the Moon, Titan and Europa, with an Earth desert to compare and Proxima b to explore. Each world has its own gravity and air.
 
 **[Play now in your browser](https://akhmadgo.github.io/planet-racers/)**. Nothing to install. Best in Chrome on a computer.
 
-[![Title screen: a single-seater on Mars](docs/title.jpg)](https://akhmadgo.github.io/planet-racers/)
+Looking for car racing? That is a game of its own now: [Fast Racing](https://github.com/akhmadgo/fast-racing).
 
-- **Single-seater:** two laps of the Fallowmere circuit against five rivals, with start lights, qualifying, slipstream, boost, tyre wear, pit stops, penalties and damage. A coloured line on the road shows where to brake.
-- **More races:** a quad bike, a desert buggy and a drone on four other worlds, against computer rivals that use the same physics as you.
+[![Title screen: a buggy on Mars and a row of planets to choose from](docs/title.jpg)](https://akhmadgo.github.io/planet-racers/)
+
+- **Races:** 20 events with a quad bike, a desert buggy and a drone: races, time trials, long jumps, deliveries and precise landings. Computer rivals use the same physics as you.
 - **Race friends:** open a room, send the link, and race up to five friends live. No account.
 - **Story:** 13 missions on five worlds, about a small crew and the robots that work with them.
 - **Tour:** walk through a robot factory with a group, then watch a rocket launch.
@@ -16,8 +17,7 @@ A 3D racing game that runs in the browser. Race a single-seater on an asphalt ci
 
 | | |
 |---|---|
-| ![Single-seaters on the starting grid](docs/circuit-start.jpg) <br> The start at Fallowmere | ![A single-seater braking into a hairpin](docs/circuit-hairpin.jpg) <br> Into the hairpin |
-| ![Buggies racing on the Moon](docs/moon-race.jpg) <br> Racing at the Apollo 17 landing site | ![Buggies racing in a desert](docs/earth-race.jpg) <br> Dunes in California |
+| ![Buggies racing on the Moon](docs/moon-race.jpg) <br> Racing at the Apollo 17 landing site | ![A quad bike on orange-stained ice with Jupiter in the sky](docs/europa.jpg) <br> Ice ridges on Europa, under Jupiter |
 | ![A drone race with the controller in hand](docs/drone-race.jpg) <br> Flying a drone in thin Mars air | ![A robot waving in a greenhouse](docs/farm.jpg) <br> The Mars farm |
 | ![A tour group in the factory](docs/factory.jpg) <br> The robot factory tour | ![A lander taking off from the Moon](docs/launch.jpg) <br> A launch from the Moon |
 | ![A buggy on Titan](docs/titan.jpg) <br> Titan | ![A ship in front of a wormhole](docs/jump.jpg) <br> The jump to Proxima (fiction) |
@@ -40,26 +40,11 @@ It has been tested in Chrome on a Mac. Safari, Firefox and real phones are untes
 
 1. Choose **Race friends** on the title screen, type your name and press **Make a room**.
 2. Press **Copy link** and send it. Up to five friends can open it and join.
-3. Pick the race, the laps and the number of computer drivers, then press **Start**.
+3. Pick the race, the laps (where the course is a loop) and the number of computer drivers, then press **Start**.
 
 The computers in a room connect directly to each other, so the people in it can see your internet address. Only race with people you know. Some work and school networks block these connections. [docs/ONLINE.md](docs/ONLINE.md) explains how it works.
 
 ## Controls
-
-**Single-seater**
-
-| Key | |
-|---|---|
-| `W` `S` | Go, brake |
-| `A` `D` | Steer |
-| `Shift` | Boost, for the straights |
-| `B` | Ask for a pit stop |
-| `T` | Choose tyres |
-| `R` | Get going again after a crash |
-
-The arrow keys also drive, and the gears change by themselves. **Settings** has the driving help.
-
-**Everything else**
 
 | | Quad and buggy | Drone | On foot |
 |---|---|---|---|
@@ -109,7 +94,7 @@ npm install           # only needed for tests
 npm test              # game logic, no browser, about 2 minutes
 npm run verify        # physics against published numbers (needs the git checkout)
 npm run test:browser  # controls and all missions in Chrome
-npm run shots         # retake most of the pictures above
+npm run shots         # retake the pictures above
 ```
 
 Every mission and race is open from the start. To earn them with medals instead, set `G.ALL_OPEN` to `false` in `js/main.js`.
@@ -119,9 +104,9 @@ Every mission and race is open from the start. To earn them with medals instead,
 - On Titan and the Moon, the gas can do nothing for up to about 2.4 seconds while a vehicle is still drifting slowly sideways.
 - Holding the brake while sliding sideways may put the vehicle in reverse. This was found by reading the code.
 - You can walk under ships, and drones can fly through roofs.
-- Racing friends has been tested with several browsers on one computer, not yet between two homes. The single-seater race with friends is new and untested, so its penalties and pit stops may differ between players. The buggy race is the safer choice.
-- The single-seater is new, and people have not tried its difficulty yet. In the buggy race on the circuit, a test sees cars move more than a metre in one step a few times per race. The cause is not known yet.
+- Racing friends has been tested with several browsers on one computer, not yet between two homes.
 - Race difficulty was set with computer drivers, not people.
+- Europa's cracks and ice blocks are smaller than the real ones, so that they can be driven. Its ground is made by a program, because nobody has mapped it closely enough.
 - The full tour takes about 34 minutes on foot. Use **Skip the walk** to shorten it.
 
 ## Licence

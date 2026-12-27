@@ -101,7 +101,7 @@ function blended(draw) {
 }
 const focus = { x: 0, y: 0, z: 0 };
 function frame(dt, warm) {
-  const r = run, p = r.me.v, free = r.me.u?.free > 0; if (free && !r.free) cams.reset(view()); r.free = free;     // put back on the road: look along it again
+  const r = run, p = r.me.v;
   for (const c of r.cast) c.model.update(c.v, dt); r.me.model.firstPerson?.(eyes());
   cams.update(dt || STEP, p, world, { calm: calm.matches, held: held(), eye: r.me.model.eye }); focus.x = p.x; focus.y = p.y; focus.z = p.z;
   r.view.update(p); r.fx.update(r.cast.filter(c => !c.v.gone).map(c => c.v), dt, cam); world.update(cam, focus, dt); r.ground = p.y - world.ground(p.x, p.z);

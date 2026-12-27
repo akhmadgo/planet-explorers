@@ -2,7 +2,7 @@
   "name": "planet-racers",
   "version": "1.0.0",
   "private": true,
-  "description": "A 3D browser game with real gravity, air and terrain on Mars, the Moon, Earth, Titan and Proxima b.",
+  "description": "A 3D browser game with real gravity, air and terrain on Mars, the Moon, Titan, Europa, Earth and Proxima b.",
   "license": "MIT",
   "scripts": {
     "start": "node tools/serve.cjs",

@@ -20,14 +20,13 @@ Game logic does not touch the page or three.js, so it also runs in Node. That is
 | `explore.js` | Walking, getting on and off vehicles, crashes and repairs, and running a mission in a world |
 | `util.js` | Seeded random numbers and small helpers |
 | `worlds.js` | Settings and sources for each world. Reads heights and returns ground, slope, surface and rocks |
-| `circuit.js` | The asphalt circuit: layout, road height, surfaces and walls from formulas (no files, runs in Node), then the drawing of road, stands, pits, boards and trees, and the corner guidance |
 | `terrain.js` | Draws the ground, sky, rocks and shrubs |
 | `ground.js` | Quad and buggy physics, and the common vehicle interface |
-| `formula.js` | Single-seater physics, its driving help, slipstream and computer driver |
-| `crash.js` | Collisions between vehicles and with walls, damage per part, words for hits. Load after `ground.js` |
+| `crash.js` | Collisions between vehicles, damage per part, words for hits. Load after `ground.js` |
 | `sim.js` | Drone physics |
 | `models.js`, `fx.js` | Vehicle models. Dust, bursts and tyre tracks |
 | `walker.js` | Walking physics, crowds, astronaut and people |
+| `europa.js` | Europa, a world made in code: heights, colours, sky, Jupiter and its events |
 | `events.js`, `race.js` | The list of races. Timing, medals, rivals and saved career |
 | `net.js` | Racing friends online. See [ONLINE.md](ONLINE.md) |
 | `course.js` | Draws gates, rings and landing pads |
@@ -48,7 +47,7 @@ Races step every vehicle, then `race.js`. Exploring calls `ex.step(dt, input)` a
 
 ## Saved progress
 
-Kept in the browser's `localStorage` under `planetgame.v1` (races), `planetgame.settings`, `planetgame.story.v1` and `planetgame.places.v1`. Keep old saves working if you change a format.
+Kept in the browser's `localStorage` under `planetgame.v1` (races), `planetgame.settings`, `planetgame.story.v1` and `planetgame.places.v1`. Keep old saves working if you change a format. Results of races that are no longer here stay in the save and are not counted. Links to them open the `moved` screen in `js/ui.js`, which points to Fast Racing.
 
 ## Adding things
 
@@ -56,7 +55,7 @@ Kept in the browser's `localStorage` under `planetgame.v1` (races), `planetgame.
 
 **A mission.** Add an entry to `js/missions.js`. It is a list of steps such as `goto`, `talk`, `use`, `carry`, `drive`, `fly`, `choice` and `travel`. Steps name action spots from `js/sites.js`, for example `mars-farm.beds`. Then run `node tests/story.test.cjs`, which plays it with the real physics.
 
-**A world.** Add settings to `G.WORLDS` in `js/worlds.js`, a look in `js/terrain.js`, and four files in `data/<world>/`: `height.png`, `height-far.png`, `ground.jpg` and `ground-far.jpg`. Heights are stored in the PNG's colour channels; see the reader in `js/worlds.js`. Then run `node tests/worlds.test.cjs`.
+**A world.** Add settings to `G.WORLDS` in `js/worlds.js`, a look in `js/terrain.js`, and four files in `data/<world>/`: `height.png`, `height-far.png`, `ground.jpg` and `ground-far.jpg`. Heights are stored in the PNG's colour channels; see the reader in `js/worlds.js`. A world can also be made in code without files: `js/europa.js` shows how. Then run `node tests/worlds.test.cjs`.
 
 **A fact.** Label it `measured`, `plausible` or `fiction`. Measured facts need a link.
 
