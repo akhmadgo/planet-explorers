@@ -10,7 +10,7 @@
 // Everything that arrives is untrusted: sizes, rates, types and ranges are checked first, and a guest can only speak for its own car.
 {
 globalThis.G ??= {};
-const VERSION = 3, MAX_PEOPLE = 6, MAX_CARS = 8, RATE = 1 / 30, PUBLIC = 'https://akhmadgo.github.io/planet-racers/';
+const VERSION = 3, MAX_PEOPLE = 6, MAX_CARS = 8, RATE = 1 / 30, PUBLIC = 'https://akhmadgo.github.io/planet-explorers/';
 const COLORS = ['#e6542c', '#2f7fd6', '#2fa36b', '#f0c23c', '#8a5bd0', '#36b5c4', '#d65fa0', '#e8e2d8'], BOT_COLORS = ['#7b8a99', '#9a6b3f', '#4f5d2f', '#5a3b52', '#b9a88f'];
 const { sqrt, abs, min, max, hypot, sin, cos, atan, atan2, exp, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const isNum = (v, a, b) => typeof v === 'number' && v >= a && v <= b, isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
@@ -323,7 +323,7 @@ G.makeSeat = ({ me, now, random, on = nothing, wire = null, link = null }) => {
 };
 
 // ---------- transport: PeerJS, loaded only when somebody opens a room ----------
-const LIB = { src: 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', integrity: 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu' }, PRE = 'planet-racers-';
+const LIB = { src: 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', integrity: 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu' }, PRE = 'planet-racers-';      // the game's first name: only the introduction service sees it
 const bad = why => Object.assign(Error(why), { why });
 let libJob = null; const loadLib = () => globalThis.Peer ? Promise.resolve() : libJob ||= new Promise((ok, no) => { const s = document.createElement('script'); Object.assign(s, LIB, { crossOrigin: 'anonymous', onload: ok, onerror: () => { libJob = null; s.remove(); no(bad('service')); } }); document.head.append(s); });
 const framed = () => { try { return self.origin === 'null' || window.top !== window || !/^https?:$/.test(location.protocol); } catch { return true; } };
