@@ -48,7 +48,7 @@ G.makeExplore = ({ world, def, cams, audio, visuals = true }) => {
   const people = new Map(), actors = new Map(); let liftoff = null, cam0 = null, unwatch = false;
 
   // ---------- getting on and off, and the action key ----------
-  const near = () => { let b = null; for (const v of cars) { if (v === car) continue; const d = hyp(v.x - walker.x, v.z - walker.z); if (d < 4.2 && (!b || d < b.d)) b = { v, d }; } return b?.v || null; };
+  const near = () => { let b = null; for (const v of cars) { if (v === car) continue; const d = hyp(v.x - walker.x, v.z - walker.z); if (d < 3.2 && (!b || d < b.d)) b = { v, d }; } return b?.v || null; };
   const spotNear = () => { let b = null; for (const s of spots) { const d = hyp(s.x - walker.x, s.z - walker.z); if (d < (s.r || 1.5) + .8 && (!b || d < b.d)) b = { s, d }; } if (b) return b.s; if (mine) for (const s of mine.spots || []) if (hyp(s.x - walker.x, s.z - walker.z) < (s.r || 2) + 1) return { ...s, mine: true }; return null; };
   function mount(v) {
     const f = fault(v); if (f && NEED[f.level]) { if (!f.on) { f.on = true; f.left = NEED[f.level]; } return; }

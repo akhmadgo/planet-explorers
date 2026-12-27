@@ -187,7 +187,7 @@ G.vehicleSolid = v => { const [r, d, n] = SIZE[v.kind] || [v.radius * 0.7, 0, 1]
 const gapTo = (x, z, v) => min(...G.vehicleSolid(v).map(o => hypot(x - o.x, z - o.z) - o.r));
 // Empty text when the walker can get in now, otherwise one plain sentence for the player.
 G.mountBlock = (w, v) => {
-  if (!w || !v) return 'There is no vehicle here.'; if (gapTo(w.x, w.z, v) > R + 0.9 || abs(w.y - v.y) > 1.2) return 'Walk up to the vehicle.';
+  if (!w || !v) return 'There is no vehicle here.'; if (gapTo(w.x, w.z, v) > R + 2.9 || abs(w.y - v.y) > 1.2) return 'Walk up to the vehicle.';
   if (w.state === 'down' || w.stun > 0) return 'Stand up first.'; if (!w.grounded) return 'Land first.'; if (v.state === 'crashed') return 'Set the vehicle upright first.';
   if (hypot(v.vx, v.vy, v.vz) > 0.6 || (v.airborne && v.kind !== 'drone')) return 'Wait until the vehicle has stopped.'; return '';
 };
