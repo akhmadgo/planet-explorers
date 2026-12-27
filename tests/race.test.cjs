@@ -49,25 +49,25 @@ async function grids() {
 function catalogue() {
   ok(G.formatValue({ unit: 's' }, 59.96) === '1:00.0' && G.formatValue({ unit: 's' }, 119.97) === '2:00.0' && G.formatValue({ unit: 's' }, 5.04) === '0:05.0', 'times round before minutes are split out');     // counts, texts, unlock order
   const E = G.EVENTS, real = E.filter(e => e.medals), at = w => real.filter(e => e.world === w).length;
-  ok(real.length >= 17, 'at least 17 events'); for (const w of ['mars', 'moon', 'earth', 'titan']) { ok(at(w) >= 4, w + ' needs 4 events'); ok(E.some(e => e.kind === 'free' && e.world === w), w + ' needs free roam'); }
+  ok(real.length >= 17, 'at least 17 events'); for (const [w, k] of [['mars', 4], ['moon', 4], ['titan', 4], ['europa', 3], ['earth', 2]]) { ok(at(w) >= k, `${w} needs ${k} events`); ok(E.some(e => e.kind === 'free' && e.world === w), w + ' needs free roam'); }
   ok(new Set(E.map(e => e.id)).size === E.length, 'ids unique'); ok(real[0].needs === 0, 'first event open'); for (const k of ['race', 'trial', 'jump', 'land', 'deliver', 'dronerace']) ok(real.some(e => e.kind === k), 'kind ' + k);
   for (const e of real) { ok(!(e.world === 'moon' && e.vehicle === 'drone'), e.id + ': no drone on the Moon'); ok(e.brief && (e.brief.match(/[.!?]/g) || []).length === 1 && e.brief.length < 140, e.id + ': brief must be one sentence'); const m = e.medals, s = e.kind === 'jump' ? -1 : 1; ok(s * (m.silver - m.gold) > 0 && s * (m.bronze - m.silver) > 0, e.id + ': medals out of order'); for (const r of e.rivals || []) ok(G.DRIVERS[r[0]], e.id + ': unknown driver ' + r[0]); }
   // play in order of need: how many silvers does a player with otherwise bronze medals need?
   const play = every => { let p = 0, done = new Set(); for (; ;) { const e = real.find(x => !done.has(x.id) && x.needs <= p); if (!e) return done.size; done.add(e.id); p += done.size % every === 0 ? 2 : 1; } };
   const all = real.length; ok(play(1) === all, 'silvers everywhere must unlock everything'); ok(play(2) === all, `bronze plus a silver in every second event must unlock everything, reached ${play(2)} of ${all}`);
-  console.log(`catalogue: ${all} events, ${['mars', 'moon', 'earth', 'titan'].map(w => w + ' ' + at(w)).join(', ')}; bronze only unlocks ${play(99)}, bronze with every third silver ${play(3)}, every second silver ${play(2)}; last needs ${Math.max(...real.map(e => e.needs))} of ${all * 3}`);
+  console.log(`catalogue: ${all} events, ${['mars', 'moon', 'titan', 'europa', 'earth'].map(w => w + ' ' + at(w)).join(', ')}; bronze only unlocks ${play(99)}, bronze with every third silver ${play(3)}, every second silver ${play(2)}; last needs ${Math.max(...real.map(e => e.needs))} of ${all * 3}`);
 }
 
 async function one(id) {
   const def = G.EVENTS.find(e => e.id === id), rows = [], race = def.unit === 'place', f = v => v == null ? '-' : v.toFixed(1); let rivals = null, gate = 0;
   const plan = [[AUTO, 1], [AUTO, 2], [AUTO, 3], ...LEVELS.slice(0, -1).map(s => [s, 1]), [WEAK, 1], [WEAK, 2], [WEAK, 3], [MID, 7]], best = {};
   for (const [skill, seed] of plan) {
-    let hold = 0, worstGate = 0, lastNext = -1; const r = await L.run(def, { skill, seed, all: race, assist: def.levels && { [WEAK]: 'full', [MID]: 'some' }[skill], each: ev => { if (ev.next !== lastNext) { lastNext = ev.next; hold = 0; } else if (ev.state === 'running') { hold += 1 / 120; worstGate = Math.max(worstGate, hold); } } });
+    let hold = 0, worstGate = 0, lastNext = -1; const r = await L.run(def, { skill, seed, all: race, each: ev => { if (ev.next !== lastNext) { lastNext = ev.next; hold = 0; } else if (ev.state === 'running') { hold += 1 / 120; worstGate = Math.max(worstGate, hold); } } });
     const R = r.result, tag = `skill ${skill} seed ${seed}`; gate = Math.max(gate, worstGate);
     ok(!r.nan, tag + ': NaN'); ok(R, tag + ': did not end'); if (!R) continue;
     ok(!r.tele, `${tag}: ${r.tele} jumps in position`); ok(r.worst <= 5, `${tag}: player AI stuck ${f(r.worst)} s`);
-    ok(R.medal === G.medalFor(def, R.value), tag + ': medal does not match value'); ok(R.table.every((x, i, a) => x.place === i + 1 && (!i || /retired|not finished/.test(x.status) || (x.lapsDown || 0) > (a[i - 1].lapsDown || 0) || (x.lapsDown || 0) === (a[i - 1].lapsDown || 0) && (x.time ?? 1e9) >= (a[i - 1].time ?? 1e9))), tag + ': table order'); ok(def.id === 'circuit-trial' ? !R.table.length && R.place === 1 : R.table.find(x => x.player)?.place === R.place, tag + ': place');      // a lap against the clock on the circuit shows sector times, not a table
-    if (skill === AUTO) ok(R.medal === 'gold' || R.medal === 'silver', `${tag}: autopilot got ${R.medal} (${f(R.value)}) ${R.why}`); if (skill === WEAK || skill === MID) ok(def.levels && skill === WEAK ? R.place < R.table.length : R.medal, `${tag}: driver got no medal (${f(R.value)}) ${R.why}`);
+    ok(R.medal === G.medalFor(def, R.value), tag + ': medal does not match value'); ok(R.table.every((x, i, a) => x.place === i + 1 && (!i || (x.time ?? 1e9) >= (a[i - 1].time ?? 1e9))), tag + ': table order'); ok(R.table.find(x => x.player)?.place === R.place, tag + ': place');
+    if (skill === AUTO) ok(R.medal === 'gold' || R.medal === 'silver', `${tag}: autopilot got ${R.medal} (${f(R.value)}) ${R.why}`); if (skill === WEAK || skill === MID) ok(R.medal, `${tag}: driver got no medal (${f(R.value)}) ${R.why}`);
     if (race) for (const n of r.rivals) { ok(n.time, `${tag}: ${n.name} did not finish`); ok(n.worst <= 5, `${tag}: ${n.name} stuck ${f(n.worst)} s`); const row = R.table.find(x => x.name === n.name); if (n.time && row.projected) ok(Math.abs(row.time - n.time) < 0.2 * n.time, `${tag}: ${n.name} projected ${f(row.time)}, real ${f(n.time)}`); if (n.time && !row.projected) ok(Math.abs(row.time - n.time) < .02, tag + ': time of ' + n.name); }
     if (skill === AUTO && seed === 1) rivals = r.rivals; rows.push({ skill, seed, value: R.value, time: R.time, medal: R.medal, crashes: r.crashes, rec: r.recoveries, top: r.top, npc: [r.rivals.reduce((a, n) => a + n.crashes, 0), r.rivals.reduce((a, n) => a + n.rec, 0)] });
   }

@@ -14,7 +14,7 @@ lib.catch(() => {});
 function size() { if (!R) return; const top = { low: 1, medium: 1.5, high: 2 }[S.quality] || 2; R.setPixelRatio(Math.min(devicePixelRatio || 1, top)); R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); pad.layout(ui.bottom); }
 addEventListener('resize', size);
 
-function drop() { if (!run) return; const r = run; run = null; if (r.ex) return r.ex.dispose(); r.cast.forEach(c => c.model.dispose()); r.fx.dispose(); r.view.dispose(); r.line?.dispose(); world.clearDents(); }
+function drop() { if (!run) return; const r = run; run = null; if (r.ex) return r.ex.dispose(); r.cast.forEach(c => c.model.dispose()); r.fx.dispose(); r.view.dispose(); world.clearDents(); }
 async function enter(id, me, tell) {                           // loads a world unless it is already here
   await lib; if (me !== token) return false; if (world?.id === id) return true; world?.dispose(); world = null; R.renderLists.dispose();
   const w = await G.makeWorld(id, { renderer: R, onProgress: tell }); if (me !== token) { w.dispose(); return false; } world = w; return true;
@@ -63,30 +63,24 @@ function showFilm(dt) {
   const c = f.caption, text = typeof c === 'string' ? c : c?.text || '', part = Math.min(1, (f.t ?? f.time ?? 0) / (f.duration || 34)); if (text !== q.cap || (q.n = (q.n || 0) + 1) % 15 === 0) { q.cap = text; screen('travel', { title: q.title, caption: text, fiction: !!c?.fiction, progress: part }); }
   if (f.done) { film = null; f.dispose(); q.then(); }
 }
-async function start(def, vehicle, { race = null, quali = false } = {}) {                    // race: an online race from js/net.js
+async function start(def, vehicle, { race = null } = {}) {                    // race: an online race from js/net.js
   const me = ++token; drop();
   try {
     await lib; if (me !== token) return;
     if (!await enter(def.world, me, p => me === token && ui.show('loading', { def, vehicle, progress: p * .85 }))) return;
     ui.show('loading', { def, vehicle, progress: .88 }); await new Promise(r => setTimeout(r, 30));
-    const d = { ...def, vehicle: vehicle || def.vehicle }, W = world.cfg, ev = G.makeEvent(d, { data: world, env: { g: W.g, rho: W.rho, a: W.a, wind: W.wind }, seed: race?.seed ?? 7, quali: race ? race.quali : quali, host: race?.host, playerColor: '#e6542c', players: race?.players(), remote: race?.place });
+    const d = { ...def, vehicle: vehicle || def.vehicle }, W = world.cfg, ev = G.makeEvent(d, { data: world, env: { g: W.g, rho: W.rho, a: W.a, wind: W.wind }, seed: race?.seed ?? 7, host: race?.host, playerColor: '#e6542c', players: race?.players(), remote: race?.place });
     const cast = ev.units.map(u => { const model = G.makeModel(d.vehicle, { color: u.color, rider: true, world: def.world }); world.scene.add(model.root); model.root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return { u, v: u.vehicle, model, down: false }; });
     const r = { def, ev, cast, me: cast.find(c => c.u.player), fx: G.makeFx(world.scene, world), view: G.makeCourseView(world.scene, world, ev), shown: false, after: 0, over: null, ground: 0, net: race || null, sim: race ? -race.lead : -3 };
     pad.setWorld(world); run = r; cams.reset(0); begin(); frame(0, true); R.compile(world.scene, cam); if (d.vehicle === 'drone') pad.compile(); frame(0, true); frame(0, true);
     await new Promise(q => setTimeout(q, 60)); if (me !== token) return; if (race) { race.bind(ev); net.loaded(); if (race.at == null) { ui.show('loading', { def, progress: .98, step: 'Waiting for the others to load' }); await new Promise(q => { net.onGo = q; }); if (me !== token) return; } audio.pause(false); } ui.show('play', { def, vehicle: d.vehicle }); pad.layout(ui.bottom); acc = 0; last = performance.now();
   } catch (e) { fail(e); if (me === token && race) { const code = room; closeNet(); drop(); ui.show('neterr', { why: 'world', code }); } else if (me === token) { drop(); ui.show('events', { world: def.world }); ui.toast('This world did not load. Check the connection and try again.', 6000); } }
 }
-// Circuit events: the line on the road and the ghost of your best lap. Safe to call for any event.
-function raceExtras(r) {
-  if (!r.ev.rules) return; r.line ||= G.makeRaceView(world.scene, world, r.ev); if (!r.ev.ghost || r.cast.some(c => c.ghost)) return;
-  const v = r.ev.ghost.vehicle, model = G.makeModel(v.kind, { color: '#bfe6ff', rider: true, world: r.def.world }); G.seeThrough(model.root); world.scene.add(model.root); r.cast.push({ u: { ghost: true }, v, model, down: false, ghost: true });
-}
-function raceLook(r) { if (!r.ev.rules) return; for (const c of r.cast) c.model.root.visible = c.ghost ? r.ev.ghost?.active : !c.v.gone; r.line?.update(S.help); }
-function begin() { const r = run; r.runN = r.ev.run; raceExtras(r); r.shown = false; r.after = 0; r.over = null; acc = 0; r.fx.clear(); world.clearDents(); r.cast.forEach(c => { c.down = false; c.was = null; c.model.reset(); }); cams.reset(cams.state.view); }
+function begin() { const r = run; r.shown = false; r.after = 0; r.over = null; acc = 0; r.fx.clear(); world.clearDents(); r.cast.forEach(c => { c.down = false; c.was = null; c.model.reset(); }); cams.reset(cams.state.view); }
 
 const view = () => cams.state.view, eyes = () => run.me.v.kind !== 'drone' && view() === 1 && !cams.state.out, held = () => run.me.v.kind === 'drone' && view() < 2;
 function physics(dt) {
-  const r = run, ev = r.ev, kind = r.me.v.kind; let inp = G.readInput(kind); if (ev.state === 'done') inp = null; t.input = inp; if (ev.rules) { r.me.v.assist = S.help; if (ev.run !== r.runN) begin(); }
+  const r = run, ev = r.ev, kind = r.me.v.kind; let inp = G.readInput(kind); if (ev.state === 'done') inp = null; t.input = inp;
   acc += Math.min(dt, .1) * t.speed;                             // time is never rounded; drawing blends the last two steps instead
   let n = 0, was = r.me.v.impact || 0; while (acc >= STEP - 1e-9 && n < 12 * t.speed) { acc -= STEP; n++; for (const c of r.cast) keep(c); ev.step(STEP, t.auto ? ev.autopilot(t.auto) : cams.steer(r.me.v, inp)); if (inp?.recover) inp = { ...inp, recover: false }; }
   knocks(r, was);
@@ -108,9 +102,9 @@ function blended(draw) {
 const focus = { x: 0, y: 0, z: 0 };
 function frame(dt, warm) {
   const r = run, p = r.me.v, free = r.me.u?.free > 0; if (free && !r.free) cams.reset(view()); r.free = free;     // put back on the road: look along it again
-  for (const c of r.cast) c.model.update(c.v, dt); raceLook(r); r.me.model.firstPerson?.(eyes());
+  for (const c of r.cast) c.model.update(c.v, dt); r.me.model.firstPerson?.(eyes());
   cams.update(dt || STEP, p, world, { calm: calm.matches, held: held(), eye: r.me.model.eye }); focus.x = p.x; focus.y = p.y; focus.z = p.z;
-  r.view.update(p); r.fx.update(r.cast.filter(c => !c.ghost && !c.v.gone).map(c => c.v), dt, cam); world.update(cam, focus, dt); r.ground = p.y - world.ground(p.x, p.z);
+  r.view.update(p); r.fx.update(r.cast.filter(c => !c.v.gone).map(c => c.v), dt, cam); world.update(cam, focus, dt); r.ground = p.y - world.ground(p.x, p.z);
   R.info.reset(); if (held()) pad.feed(world, p, [r.me.model.root], warm ? 1 : 2); R.render(world.scene, cam); t.draw = { tris: R.info.render.triangles, calls: R.info.render.calls };
   if (held()) { const g = r.ev.gates[r.ev.next]; handset(dt, p, g ? Math.hypot(g.x - p.x, g.z - p.z) : null); }
 }
@@ -177,7 +171,9 @@ async function joinRoom(code, patience) {
 }
 ui.on('netHost', hostRoom); ui.on('netRetry', () => room && joinRoom(room)); ui.on('netLeave', () => { token++; closeNet(); drop(); audio.pause(true); }); ui.on('netMe', m => { net?.setMe(m); again(); }); ui.on('netSetup', m => net?.setup?.(m)); ui.on('netStart', () => net?.start?.()); ui.on('netEnd', () => net?.endRace?.());
 ui.on('netLobby', () => { if (!net?.room) return; token++; if (run?.net) run.net.quit = true; drop(); audio.pause(true); ui.tags([]); ui.show('lobby', netView()); }); ui.on('netNote', () => { S.netNote = true; try { localStorage.setItem('planetgame.settings', JSON.stringify(S)); } catch {} const f = ask; ask = null; f?.(); });
-addEventListener('pagehide', () => { try { net?.leave(); } catch {} }); addEventListener('hashchange', () => { const c = G.Net.readCode(location.hash); if (c && !(net && c === room)) joinRoom(c); });
+addEventListener('pagehide', () => { try { net?.leave(); } catch {} }); addEventListener('hashchange', () => { const c = G.Net.readCode(location.hash); if (c && !(net && c === room)) joinRoom(c); else if (!c) moved(); });
+// Links to the car races that used to be here (js/ui.js says where they went).
+function moved() { if (/circuit|fallowmere|formula|earth-(dunes|buggy|jump|trial)/i.test(location.hash + location.search)) { token++; closeNet(); drop(); ui.show('moved'); } }
 Object.defineProperty(t, 'net', { get: () => net }); Object.defineProperty(t, 'invite', { get: () => invite });
 
 function loop(now) {
@@ -191,11 +187,11 @@ function loop(now) {
     const on = ui.playing || ui.screen === 'results'; if (!on || document.hidden) return; t.frames.push(dt * 1000); if (t.frames.length > 1200) t.frames.shift();
     physics(dt); if (!run) return; blended(() => frame(dt));
     if (ui.playing) { const p = run.me.v, e = cam.matrixWorld.elements; ui.hud({ event: run.ev, height: run.ground, camYaw: Math.atan2(e[8], e[10]), input: t.input, stickPositions: held() ? pad.stickPositions() : null }); }
-    audio.set({ vehicles: run.cast.filter(c => !c.ghost && !c.v.gone).map(c => c.v), player: run.me.v, camera: cam, world, event: run.ev }); if (run.ev.state === 'done') finish(); broken = 0;
+    audio.set({ vehicles: run.cast.filter(c => !c.v.gone).map(c => c.v), player: run.me.v, camera: cam, world, event: run.ev }); if (run.ev.state === 'done') finish(); broken = 0;
   } catch (e) { fail(e); if (++broken > 5) ui.toast('The game hit a problem. Reload the page to continue.', 9000); }
 }
 
-ui.on('start', ({ def, vehicle, quali }) => start(def, vehicle, { quali })); ui.on('restart', () => { if (!run) return; if (run.ex) return explore(run.def); run.ev.restart(); begin(); audio.pause(false); });
+ui.on('start', ({ def, vehicle }) => start(def, vehicle)); ui.on('restart', () => { if (!run) return; if (run.ex) return explore(run.def); run.ev.restart(); begin(); audio.pause(false); });
 ui.on('quit', () => { token++; if (film?.f) film.f.dispose(); film = null; drop(); audio.pause(true); }); ui.on('next', () => { token++; drop(); }); ui.on('pause', () => audio.pause(true)); ui.on('resume', () => { audio.pause(false); last = performance.now(); acc = 0; });
 ui.on('camera', () => { if (cams.state.watch) return run.ex?.unwatch(); if (run) ui.toast(cams.next(run.ex ? run.ex.kind : run.me.v.kind), 1200); }); ui.on('cut', () => (run?.ex ? run.ex.car : run?.me.v)?.craft?.cutMotors?.()); ui.on('sound', k => audio.beep(k));
 ui.on('setting', ({ key }) => { audio.volume(S.volume); audio.mute(S.muted); if (key === 'quality') size(); if (key === 'hints') setTimeout(() => pad?.layout(ui.bottom), 0); });
@@ -208,5 +204,5 @@ const wake = () => { audio.start(); audio.volume(S.volume); audio.mute(S.muted);
 document.addEventListener('visibilitychange', () => audio.pause(document.hidden || !ui.playing));
 let drag = null; const cv = $('view'); cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; try { cv.setPointerCapture(e.pointerId); } catch {} }); cv.addEventListener('pointermove', e => { if (drag && run?.ex?.mode === 'walk') { drag2 = [(drag2?.[0] || 0) + e.clientX - drag[0], (drag2?.[1] || 0) + e.clientY - drag[1]]; drag = [e.clientX, e.clientY]; } else if (drag && run) { cams.look(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY]; } }); cv.addEventListener('pointerup', () => drag = null); cv.addEventListener('pointercancel', () => drag = null);
 cv.addEventListener('wheel', e => { if (cams) cams.state.zoom = Math.min(2.5, Math.max(.6, cams.state.zoom * Math.exp(e.deltaY * .001))); }, { passive: true });
-ui.show('title'); { const c = G.Net.readCode(location.hash); if (c) joinRoom(c); } requestAnimationFrame(loop);
+ui.show('title'); { const c = G.Net.readCode(location.hash); if (c) joinRoom(c); else moved(); } requestAnimationFrame(loop);
 })();

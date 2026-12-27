@@ -17,17 +17,11 @@ const LOOK = {
     soil: '', contrast: 1, aAmp: .45, bAmp: 1, aB: .05, bB: .34, grit: .6, rock: [.34, .27, .185], gravel: 4, small: { size: .8, sand: 1.1, cap: 1400 }, round: 1 },
   proxima: { exp: 1.45, sun: [0xffbe88, 5.6], hemi: [0xa79c9a, 0x6a5040, 2.6], env: .9, shade: 0, pen: 1.6, shadow: .95, ao: .45, disc: .9999085, discC: [11, 6.2, 2.9],
     sky: [[.36, .205, .125], [.045, .056, .085], [.65, .31, .12], 90, [.33, .15, .06], 4], lo: -.03, hi: .55, floor: 0x54402f,
-    soil: '', contrast: 1, aAmp: .35, bAmp: .55, aB: .05, bB: .14, grit: 1.1, rock: [.105, .088, .080], gravel: 4, small: { size: 1.1, sand: .8, cap: 1500 } },
-  circuit: { exp: .92, sun: [0xfff0dc, 4.1], hemi: [0xc3d3ea, 0x8c8d7c, 2.0], env: .9, shade: 0, pen: .9, shadow: .95, ao: .35, disc: .99998, discC: [30, 28, 24], turf: true, clouds: true,
-    sky: [[.60, .74, .92], [.060, .20, .58], [.50, .46, .38], 60, [.24, .21, .15], 5], lo: -.02, hi: .55, haze: 1.1, floor: 0x6d7a45,
-    soil: '', contrast: 1, aAmp: 0, bAmp: .12, aB: 0, bB: 0, grit: .35, rock: [.3, .3, .3], gravel: 0, small: { size: 0, sand: 0, cap: 3 } }
+    soil: '', contrast: 1, aAmp: .35, bAmp: .55, aB: .05, bB: .14, grit: 1.1, rock: [.105, .088, .080], gravel: 4, small: { size: 1.1, sand: .8, cap: 1500 } }
 };
-const DUST = { mars: [.40, .195, .085], earth: [.50, .37, .22], titan: [.27, .125, .030], proxima: [.25, .125, .066], circuit: [.42, .40, .36] };
+const DUST = { mars: [.40, .195, .085], earth: [.50, .37, .22], titan: [.27, .125, .030], proxima: [.25, .125, .066] };
 // The same film curve the renderer uses, so three's own fog on vehicles and buildings lands on the colour of the hazy horizon.
 const film = (c, exp) => { const [r, g, b] = c.map(v => v * exp / .6), f = v => (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .432951) + .238081), a = f(.59719 * r + .35458 * g + .04823 * b), d = f(.076 * r + .90834 * g + .01566 * b), e = f(.0284 * r + .13383 * g + .83777 * b); return [1.60475 * a - .53108 * d - .07367 * e, -.10208 * a + 1.10813 * d - .00605 * e, -.00327 * a - .07276 * d + 1.07602 * e].map(v => Math.min(1, Math.max(0, v))); };
-// thin fair-weather clouds, drawn on the sky only
-const NOISE = 'float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}';
-const CLOUDS = 'if(n.y>0.){vec2 q=n.xz/(n.y+.10);float w=fb(q*.35+7.),m=fb(q*vec2(.85,1.05)+w*1.6),e=smoothstep(.50,.80,m+.10*w)*smoothstep(.015,.14,n.y),sh=fb(q*vec2(.85,1.05)+w*1.6+vec2(.10,.05));b0=mix(b0,mix(vec3(.62,.68,.78),vec3(1.18,1.14,1.08),clamp(.55+(m-sh)*3.,0.,1.)),e*.72*(1.-wx.x));}';
 const glv = v => `vec3(${v.map(n => n.toFixed(5)).join()})`, tick = () => new Promise(r => setTimeout(r));
 
 // Normals (r = x, g = z), softness and how much sun reaches each point, from a height grid. Shadows are swept away from the sun one row at a time.
@@ -80,7 +74,7 @@ function shrubGeo(T) { const p = [], n = [], u = [], ix = [], r = G.rng(8), N = 
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g; }
 
 G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
-  const T = G.THREE, W = G.WORLDS[id], L = W.look || LOOK[id], K = W.make || (W.build && { pictures: G.Circuit.pictures, shade: G.Circuit.stampShade, draw: G.drawCircuit }), junk = [], own = o => (junk.push(o), o);
+  const T = G.THREE, W = G.WORLDS[id], L = W.look || LOOK[id], K = W.make, junk = [], own = o => (junk.push(o), o);
   // ---------- load ----------
   const got = {}, size = {}, est = { 'height.png': 2.5e6, 'height-far.png': 4e5, 'ground.jpg': 2e6, 'ground-far.jpg': 2.5e5 };
   const grab = async path => { const k = path.split('/').pop(), r = await fetch(path); if (!r.ok) throw Error(path + ' ' + r.status); size[k] = +r.headers.get('content-length') || est[k]; got[k] = 0; const rd = r.body.getReader(), parts = [];
@@ -98,7 +92,7 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
   const s = L.sky, SKY = s ? `uniform vec4 wx;vec3 skyCol(vec3 n){float c=max(dot(n,${glv(SUN.toArray())}),0.);vec3 k=mix(${glv(s[0])},${glv(s[1])},smoothstep(${L.lo.toFixed(3)},${L.hi.toFixed(3)},n.y))+(1.-.75*wx.x)*(1.+1.1*wx.z)*(${glv(s[2])}*pow(c,${s[3].toFixed(1)})+${glv(s[4])}*pow(c,${s[5].toFixed(1)}));k=mix(k,${glv(DUST[id] || [0, 0, 0])}*(1.-.30*smoothstep(0.,.9,n.y)+.35*pow(c,3.)),wx.x*.94);return k*(1.+.45*wx.z);}` : 'vec3 skyCol(vec3 n){return vec3(0.);}';
   const FARD = NF * SF / 2, hz = (L.haze || 1) * 2 / (FARD - 1480), HAZE = s ? `{vec3 v=wp-cameraPosition;float q=length(v)*${hz.toFixed(8)}*wx.y;v.y=max(v.y,0.);gl_FragColor.rgb=mix(skyCol(normalize(v)),gl_FragColor.rgb,exp(-q*q));}` : '';
   const sky = new T.Mesh(own(new T.SphereGeometry(1000, 48, 24)), own(new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { wx: WX }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;${SKY}${L.clouds ? NOISE : ''}void main(){vec3 n=normalize(d);float c=dot(n,${glv(SUN.toArray())});vec3 b0=skyCol(n);${L.clouds ? CLOUDS : ''}vec3 k=b0+${s ? 'wx.w*' : ''}${glv(L.discC)}*smoothstep(${L.disc.toFixed(7)},${(1 - (1 - L.disc) * .72).toFixed(7)},c)${s ? '' : '+vec3(1.,.97,.92)*(.8*pow(max(c,0.),30000.)+.03*pow(max(c,0.),500.))'};gl_FragColor=vec4(k,1.);
+    fragmentShader: `varying vec3 d;${SKY}void main(){vec3 n=normalize(d);float c=dot(n,${glv(SUN.toArray())});vec3 b0=skyCol(n);vec3 k=b0+${s ? 'wx.w*' : ''}${glv(L.discC)}*smoothstep(${L.disc.toFixed(7)},${(1 - (1 - L.disc) * .72).toFixed(7)},c)${s ? '' : '+vec3(1.,.97,.92)*(.8*pow(max(c,0.),30000.)+.03*pow(max(c,0.),500.))'};gl_FragColor=vec4(k,1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
     }` }))); sky.renderOrder = -10; sky.frustumCulled = false;
@@ -127,13 +121,13 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
 
   // ---------- textures ----------
   const aniso = Math.min(8, R.capabilities.getMaxAnisotropy()), tex = (t, rep, srgb) => { t.wrapS = t.wrapT = rep ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return own(t); };
-  const sv = SUN.toArray(), lightMap = bake(H, N, S, sv, el, L.pen, data.soft); K?.shade?.(lightMap, data, sv); const pic = i => made ? new T.DataTexture(i.data, i.w, i.h) : new T.Texture(i), tN = tex(new T.DataTexture(lightMap, N, N)); await tick(); onProgress(.89);
+  const sv = SUN.toArray(), lightMap = bake(H, N, S, sv, el, L.pen, data.soft); const pic = i => made ? new T.DataTexture(i.data, i.w, i.h) : new T.Texture(i), tN = tex(new T.DataTexture(lightMap, N, N)); await tick(); onProgress(.89);
   const tNF = tex(new T.DataTexture(bake(HF, NF, SF, sv, el, 12, null), NF, NF)), tO = tex(new T.DataTexture(hollow(H, N, 9, .22), N, N, T.RedFormat)), tG = tex(pic(iG), false, !L.gray), tF = tex(pic(iF), false, !L.gray); await tick();
   const P = G._pat ||= patterns(), dt = d => tex(new T.DataTexture(d, 512, 512), true), tD = dt(P.soil), tA = dt(id === 'moon' ? P.crater : P.ripple), tB = dt(P.pebble); onProgress(.94); await tick();
 
   // ---------- ground material ----------
   // kind: 'near' map pieces, 'far' ring, 'dent' overlays, 'own' = for meshes other files draw over the ground (they bring vertex normals)
-  const X = L.turf && G.Circuit.GLSL, ND = 6, dentU = { value: Array.from({ length: ND }, () => new T.Vector3(0, 0, 0)) }, holeU = { value: new T.Vector4(1, 1, 0, 0) }, airless = !s;
+  const ND = 6, dentU = { value: Array.from({ length: ND }, () => new T.Vector3(0, 0, 0)) }, holeU = { value: new T.Vector4(1, 1, 0, 0) }, airless = !s;
   const SOIL = L.soil ? `vec3 soil(vec3 c){float a=c.r;${L.soil}return k;}` : 'vec3 soil(vec3 c){return c;}';
   const LIGHT = `reflectedLight.directDiffuse*=${L.shade ? `mix(${L.shade.toFixed(2)},1.,lit)` : 'lit'}${airless ? '*moonK' : ''};reflectedLight.indirectDiffuse*=1.-${L.ao.toFixed(2)}*hol;${L.light || ''}`;
   // Moon: Lommel-Seeliger reflection with a bright spot opposite the sun, as real lunar dust has
@@ -141,18 +135,18 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
   const HOLE = 'if(wp.x>hole.x&&wp.z>hole.y&&wp.x<hole.z&&wp.z<hole.w)discard;';
   function mat(kind) { const m = own(new T.MeshLambertMaterial({ side: T.FrontSide, fog: false })), near = kind !== 'far';
     m.onBeforeCompile = c => { Object.assign(c.uniforms, { wx: WX, tN: { value: near ? tN : tNF }, tG: { value: near ? tG : tF }, tD: { value: tD }, tA: { value: tA }, tB: { value: tB }, tO: { value: tO }, dent: dentU, hole: holeU });
-      c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp,dn;' + (kind === 'road' ? X.vs : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;dn=normal;' + (kind === 'road' ? X.vsMain : ''));
-      const col = near ? `${kind === 'near' ? `for(int i=0;i<${ND};i++)if(distance(wp.xz,dent[i].xy)<dent[i].z)discard;` : ''}${kind === 'own' || kind === 'road' ? '' : HOLE}vec2 uv=wp.xz/${(N * S).toFixed(1)}+.5;float dist=distance(wp,cameraPosition);vec3 base=texture2D(tG,uv).rgb;vec4 nt=texture2D(tN,uv);lit=nt.a;hol=texture2D(tO,uv).r;
-         vec3 wn;wn.xz=nt.rg*2.-1.;wn.y=sqrt(max(0.,1.-dot(wn.xz,wn.xz)));${kind === 'own' || kind === 'road' ? 'wn=normalize(dn);' : ''}float steep=smoothstep(.93,.86,wn.y),f1=exp(-dist*.003),f2=exp(-dist*.011),f3=exp(-dist*.06);
+      c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp,dn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;dn=normal;');
+      const col = near ? `${kind === 'near' ? `for(int i=0;i<${ND};i++)if(distance(wp.xz,dent[i].xy)<dent[i].z)discard;` : ''}${kind === 'own' ? '' : HOLE}vec2 uv=wp.xz/${(N * S).toFixed(1)}+.5;float dist=distance(wp,cameraPosition);vec3 base=texture2D(tG,uv).rgb;vec4 nt=texture2D(tN,uv);lit=nt.a;hol=texture2D(tO,uv).r;
+         vec3 wn;wn.xz=nt.rg*2.-1.;wn.y=sqrt(max(0.,1.-dot(wn.xz,wn.xz)));${kind === 'own' ? 'wn=normalize(dn);' : ''}float steep=smoothstep(.93,.86,wn.y),f1=exp(-dist*.003),f2=exp(-dist*.011),f3=exp(-dist*.06);
          vec3 d1=texture2D(tD,wp.xz*.021).rgb-.5,d2=texture2D(tD,wp.zx*.17+.3).rgb-.5,d3=texture2D(tD,wp.xz*.83).rgb-.5;
          ${airless ? `float wa=1.,wb=.35+.65*smoothstep(-.1,.2,d1.b);mat2 rA=mat2(.8,.6,-.6,.8);vec3 a1=texture2D(tA,rA*wp.xz*.061).rgb-.5,a2=texture2D(tA,wp.xz*.27+.4).rgb-.5,b1=texture2D(tB,wp.xz*.42).rgb-.5;a1.xy=a1.xy*rA;float fa=exp(-dist*.006),fb=exp(-dist*.05);vec2 na=a1.xy*fa+a2.xy*.8*fb;float ba=a1.b*fa+a2.b*fb;b1*=fb;`
           : `float sf=nt.b,wa=smoothstep(.38,.62,sf+d1.b*.35)*(1.-steep),wb=smoothstep(.62,.30,sf+d2.b*.25+d1.b*.2);mat2 rA=mat2(.93,.37,-.37,.93);vec3 a1=texture2D(tA,rA*wp.xz*.39+d1.xy*.10).rgb-.5,a2=texture2D(tA,rA*wp.xz*.071+d1.yx*.2).rgb-.5,b1=texture2D(tB,wp.xz*.62).rgb-.5,b2=texture2D(tB,wp.zx*.17+.5).rgb-.5;a1.xy=a1.xy*rA;a2.xy=a2.xy*rA;float fa=exp(-dist*.028),fb=exp(-dist*.05),f4=exp(-dist*.012);vec2 na=a1.xy*fa+a2.xy*.5*f4;float ba=a1.b*fa+a2.b*.5*f4;b1=b1*fb+b2*.22*f4;`}
          float tone=d1.b*.13*f1+(d2.b*.17*f2+d3.b*.2*f3)*${L.grit.toFixed(2)}+wa*ba*${(L.aB * 2).toFixed(3)}+wb*b1.b*${(L.bB * 2).toFixed(3)};
          ${L.gray ? `base=vec3(base.r*${L.contrast.toFixed(2)}+tone);` : 'base*=1.+tone*1.6;'}${kind === 'dent' ? 'base*=1.-.42*dn.y;' : ''}diffuseColor.rgb=soil(base);${kind === 'dent' ? '' : L.paint || ''}
-         wn.xz+=d1.xy*.30*f1+(vec2(d2.y,d2.x)*.55*f2+d3.xy*.7*f3)*${L.grit.toFixed(2)}+na*wa*${(L.aAmp * 1.6).toFixed(3)}+b1.xy*wb*${(L.bAmp * 1.6).toFixed(3)};${kind === 'dent' ? 'wn.xz+=dn.xz*2.;' : ''}${X ? kind === 'road' ? 'wn=normalize(dn);diffuseColor.rgb=road(texture2D(tG,uv).rgb,wp,dist,wn);' : 'diffuseColor.rgb=turf(texture2D(tG,uv).rgb,wp,dist);' : ''}`
+         wn.xz+=d1.xy*.30*f1+(vec2(d2.y,d2.x)*.55*f2+d3.xy*.7*f3)*${L.grit.toFixed(2)}+na*wa*${(L.aAmp * 1.6).toFixed(3)}+b1.xy*wb*${(L.bAmp * 1.6).toFixed(3)};${kind === 'dent' ? 'wn.xz+=dn.xz*2.;' : ''}`
         : `if(max(abs(wp.x),abs(wp.z))<${(HALF - 2).toFixed(1)})discard;vec2 uv=wp.xz/${(NF * SF).toFixed(1)}+.5;vec4 nt=texture2D(tN,uv);lit=nt.a;hol=0.;vec3 wn;wn.xz=nt.rg*2.-1.;wn.y=sqrt(max(0.,1.-dot(wn.xz,wn.xz)));vec3 d1=texture2D(tD,wp.xz*.0021).rgb-.5,d2=texture2D(tD,wp.zx*.0087).rgb-.5;vec3 base=texture2D(tG,uv).rgb;float tone=d1.b*.10+d2.b*.10;${L.gray ? `base=vec3(base.r*${(L.contrast * .97).toFixed(2)}+tone*.6);` : 'base*=1.+tone;'}diffuseColor.rgb=soil(base);wn.xz+=d1.xy*.16+d2.xy*.2;`;
-      c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wp,dn;uniform vec4 hole;uniform vec3 dent[${ND}];uniform sampler2D tN,tG,tD,tA,tB,tO;float lit=1.,hol=0.;\n${L.defs || ''}${SOIL}${SKY}${X ? X.turf + (kind === 'road' ? X.fs + X.road : '') : ''}`).replace('#include <map_fragment>', col)
-        .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(wn,0.)).xyz);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${MOONK}${LIGHT}`).replace('#include <tonemapping_fragment>', (X && kind === 'road' ? X.after : '') + HAZE + '\n#include <tonemapping_fragment>'); };
+      c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wp,dn;uniform vec4 hole;uniform vec3 dent[${ND}];uniform sampler2D tN,tG,tD,tA,tB,tO;float lit=1.,hol=0.;\n${L.defs || ''}${SOIL}${SKY}`).replace('#include <map_fragment>', col)
+        .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(wn,0.)).xyz);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${MOONK}${LIGHT}`).replace('#include <tonemapping_fragment>', HAZE + '\n#include <tonemapping_fragment>'); };
     m.customProgramCacheKey = () => id + kind; return m; }
 
   // ---------- near ground: 12 x 12 pieces with four levels of detail and skirts ----------
@@ -225,7 +219,7 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
     for (const b of blocks) b.o.castShadow = !(h && h.x0 < b.cx + 130 && h.x1 > b.cx - 130 && h.z0 < b.cz + 130 && h.z1 > b.cz - 130); };   // or the sunk copy would shade the pit floor
   const groundMaterial = () => mat('own');
 
-  const extra = K?.draw?.({ scene, data, mat, own, junk }) || null;                       // the asphalt circuit: road, buildings, crowd, trees
+  const extra = K?.draw?.({ scene, data, mat, own, junk }) || null;      // things a world draws on its own ground
   const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), SUN).normalize(), upv = new T.Vector3().crossVectors(SUN, right), f3 = new T.Vector3(), tx = 2 * REACH / 2048, FARC = Math.ceil(FARD * 1.5), cp = new T.Vector3();
   function update(camera, focus, dt = 1 / 60) {
     stepWeather(Math.min(.1, dt || 0));

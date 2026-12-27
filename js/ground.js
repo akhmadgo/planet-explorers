@@ -115,8 +115,8 @@ class Ground {
     for (const w of this.wheels) { w.omega = w.ux = w.uy = w.slip = 0; w.comp = V.sag[w.front ? 0 : 1] * this.env.g * n[1] / 9.81 * V.m / V.mRef; w.contact = true; }
     this.pose();
   }
-  recover() {                                             // upright on the same spot, or beside the rock it landed on; on a circuit back on the track, facing the right way
-    let x = this.x, z = this.z, yaw = this.yaw; if (G.backOnTrack) [x, z, yaw] = G.backOnTrack(this); this.nx = 1e9; this.look(x, z);
+  recover() {                                             // upright on the same spot, or beside the rock it landed on
+    let x = this.x, z = this.z, yaw = this.yaw; this.nx = 1e9; this.look(x, z);
     for (let k = 0; k < 8; k++) for (const o of this.near) { const d = hypot(x - o.x, z - o.z), m = o.r + this.radius + 0.2; if (o.h > 0.15 && d < m) { const a = d > 0.01 ? 1 / d : 0; x = o.x + (a ? (x - o.x) * a : 1) * m; z = o.z + (z - o.z) * a * m; } }
     const H = (this.data.HALF || 1e9) - 40; x = clamp(x, -H, H); z = clamp(z, -H, H);
     Object.assign(this, { state: 'ready', why: '', hit: null, damage: min(this.damage, 0.4), flipT: 0, airTime: 0, airborne: false, steer: 0, gear: 1, leanX: 0, leanZ: 0, health: G.freshHealth(), rub: null, grind: null });
@@ -339,7 +339,7 @@ class Ground {
         G.knock?.(this, 'rock', T3[0], i, X, Y, Z); this.bang(T3[0], V.bump, `Hit a rock at ${(T3[0] * KMH).toFixed(0)} km/h.`); const k = min(pen, 0.25) * 0.3; this.cx += nx * k; this.cy += ny * k; this.cz += nz * k; } }
   }
   after(dt) {
-    this.clock += dt; if (this.held > 0) this.held--; if (this.data.walls) G.hitWalls?.(this, this.data, dt);
+    this.clock += dt; if (this.held > 0) this.held--;
     const V = this.V, was = this.airborne; if (this.state === 'crashed') { this.gas = 0; }
     if (this.contacts === 0 && !this.scrape && !this.held) { this.airTime += dt; if (this.airTime > 0.06) this.airborne = true; }
     else { if (was) { this.lastAir = this.airTime; this.landings++; this.touch = this.into; this.bang(this.into, V.hard, `Landed at ${this.into.toFixed(1)} m/s. The suspension takes up to ${V.hard}.`); } this.airTime = 0; this.airborne = false; }
@@ -395,9 +395,9 @@ class Drone {
   bang(v, limit, why) { this.impact = max(this.impact, v); if (this.state !== 'crashed' && v > 1.5) { const c = this.craft; c.vx = this.vx; c.vy = this.vy; c.vz = this.vz; c.touch = v; c.crash(why); this.pull(); } }
 }
 
-G.makeVehicle = (kind, o) => kind === 'drone' ? new Drone(o) : kind === 'formula' ? new G.Formula(o) : new Ground(kind, o);   // formula: js/formula.js
+G.makeVehicle = (kind, o) => kind === 'drone' ? new Drone(o) : new Ground(kind, o);
 
-// Vehicle against vehicle and vehicle against walls: js/crash.js
+// Vehicle against vehicle: js/crash.js
 G.Ground = Ground; G.SPEC = SPEC;                        // SPEC: loaded for Earth
 G.vehicleSpec = specFor;                                // (kind, env): with the driver's mass for that world
 }

@@ -1,4 +1,4 @@
-// Collisions and damage: vehicle against vehicle, vehicle against walls. No graphics: runs in Node. SI units, axes as in ground.js.
+// Collisions and damage: vehicle against vehicle. No graphics: runs in Node. SI units, axes as in ground.js.
 //
 // Shapes: boxes for the body (V.hull, see hullOf) and four separate wheels. A wheel is a tyre that gives way like a spring down to a
 // hard core, and its surface moves with its spin: that is what lets one open wheel climb another.
@@ -13,23 +13,17 @@ const { abs, min, max, hypot, sqrt, sign, exp, ceil } = Math, clamp = (v, a, b) 
 // ---------- numbers to tune ----------
 // Damage grows with the jump in speed (m/s) the hit gives the vehicle: impulse / mass. A head-on hit between equal cars closing at 20 m/s
 // gives each about 11. [a, b]: harmless up to a, part lost at b. front, rear, side, top: a jump in speed from which the vehicle is out.
-// All are ESTIMATES. The single-seater's are set near the crash tests its structures have to pass: nose 15 m/s, rear 11 m/s, side
-// 10 m/s with 780 kg (https://formula1-dictionary.net/crash_test.html, a secondary source).
+// All are ESTIMATES.
 G.CRASH = {
   // Closing speed, m/s: up to the first nothing breaks, from the second on the tables below count in full. steady: a push below this (m/s2, after the
   // first 0.15 s) is leaning and rubbing, not a hit; it does not add up. Estimates, set for play.
   soft: [5, 9], steady: 20,
-  formula: { scratch: 0.6, fwing: [1.2, 4.5], rwing: [2, 6], susp: [2.5, 9], front: 15, rear: 11, side: 10, top: 7 },
   quad: { scratch: 0.8, fwing: [2.5, 7.5], rwing: [2.5, 7.5], susp: [3, 11], front: 8, rear: 8, side: 8, top: 6 },
   buggy: { scratch: 0.8, fwing: [3, 9], rwing: [3, 9], susp: [3.5, 13], front: 10, rear: 10, side: 10, top: 8 },
   // Bounce: hits get deader as they get faster, down to about 0.1 (crash tests: US patent 6381561 uses 0.1 above 15 mph). The low-speed end is an estimate.
   bounce: v => v < 0.8 ? 0 : 0.08 + 0.2 * exp(-v / 4),
   mu: { body: 0.35, tyreBody: 0.6, tyres: 1.2, still: 1.6 },   // friction, estimates; still: so much more while nothing slides
   tyre: { k: 280, damp: 0.18, crush: 0.45 },              // spring rate per kg of the lighter vehicle, share of critical damping, share of the radius that gives way (tyre and suspension together); estimates
-  // walls: bounce, friction, how much of the hit counts as damage. Tyre walls crush: up to `deep` metres with a force of f0 + f1 * depth (N, N/m), and do not throw the car back.
-  fence: 6,                                               // walls also hold what flies over them, up to this height above the top (m): the catch fence of a circuit. Estimate
-  // rub: how fast sliding along it slows a vehicle, m/s2; more than the engine of the single-seater gives above about 100 km/h. Estimate, set for play
-  wall: { concrete: { e: 1, mu: 0.4, rub: 15, hurt: 1, name: 'the wall' }, rail: { e: 0.8, mu: 0.2, rub: 13, hurt: 0.85, name: 'the rail' }, tyres: { e: 0, mu: 0.7, rub: 17, hurt: 0.5, deep: 0.6, f0: 6e4, f1: 9e5, name: 'the tyre wall' } }
 };
 const CR = G.CRASH, table = v => v.V.crash || CR[v.kind] || CR.buggy;
 
@@ -38,8 +32,6 @@ const CR = G.CRASH, table = v => v.V.crash || CR[v.kind] || CR.buggy;
 const HULL = { quad: [{ c: [0, .55, -.02], h: [.4, .3, .84] }, { c: [0, 1.12, .05], h: [.28, .28, .32] }], buggy: [{ c: [0, .7, -.02], h: [.72, .36, 1.42] }, { c: [0, 1.4, .25], h: [.5, .32, .5] }] };
 function hullOf(kind, V) {
   if (V.hull) return V.hull; if (HULL[kind]) return HULL[kind];
-  if (kind === 'formula' || V.open) { const R = V.R[0], half = V.tw[0] / 2 + V.wid[0] / 2, inner = max(.25, min(.45, V.tw[0] / 2 - V.wid[0] / 2 - .1)), a = V.zf - R - .3, b = V.zr + .4;
-    return [{ c: [0, .34, (a + b) / 2], h: [inner, .26, (b - a) / 2] }, { c: [0, .75, 0], h: [.25, .2, .6] }, { c: [0, .13, V.zf - R - .42], h: [half - .02, .07, .24], part: 'fwing' }, { c: [0, .8, V.zr + .5], h: [.5, .12, .2], part: 'rwing' }]; }
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; (V.body || [[-.5, .3, -1], [.5, 1, 1]]).forEach((p, i) => { if (i !== V.head) for (let k = 0; k < 3; k++) { lo[k] = min(lo[k], p[k]); hi[k] = max(hi[k], p[k]); } });
   return [{ c: lo.map((v, k) => (v + hi[k]) / 2), h: lo.map((v, k) => max(.1, (hi[k] - v) / 2)) }]; }
 
@@ -101,8 +93,8 @@ const give = s => { if (s.t !== WHEEL) return 0; const A = s.ax, c = abs(NX * A[
 
 // ---------- contact points ----------
 const C = []; let nc = 0;
-function put(A, a, B, b, x, y, z, pen, soft) {               // x, y, z: world offset from A's centre of mass; B null: a wall
-  const c = C[nc] ||= {}; nc++; c.A = A; c.B = B; c.a = a; c.b = b; c.nx = NX; c.ny = NY; c.nz = NZ; c.pen = pen; c.soft = soft; c.jn = c.j1 = c.j2 = 0; c.top = 1e30; c.mu = 0; c.e = 1; c.wall = null; c.force = 0;
+function put(A, a, B, b, x, y, z, pen, soft) {               // x, y, z: world offset from A's centre of mass
+  const c = C[nc] ||= {}; nc++; c.A = A; c.B = B; c.a = a; c.b = b; c.nx = NX; c.ny = NY; c.nz = NZ; c.pen = pen; c.soft = soft; c.jn = c.j1 = c.j2 = 0; c.top = 1e30; c.mu = 0; c.e = 1;
   c.x = x; c.y = y; c.z = z; c.u = B ? x + A.x - B.x : 0; c.v = B ? y + A.y - B.y : 0; c.w = B ? z + A.z - B.z : 0; return c;
 }
 const poly = Array.from({ length: 16 }, () => [0, 0, 0]), pol2 = Array.from({ length: 16 }, () => [0, 0, 0]);
@@ -205,62 +197,21 @@ function pair(A, B, D, dt) {
   return 1;
 }
 
-// ---------- walls: data.walls(x, z, r) -> [{ x1, z1, x2, z2, h, kind }] ----------
-G.hitWalls = (v, data, dt) => {
-  const N = v.nearWalls ||= { x: 1e9, z: 0, list: [] }, R = (pool.get(v) || body(v)).R; if (hypot(v.cx - N.x, v.cz - N.z) > 3) { N.x = v.cx; N.z = v.cz; N.list = (data.walls(v.cx, v.cz, R + 6) || []).map(w => { const L = hypot(w.x2 - w.x1, w.z2 - w.z1) || 1e-6; const top = (w.h ?? 1) + CR.fence; return { w, L, tx: (w.x2 - w.x1) / L, tz: (w.z2 - w.z1) / L, a: data.ground(w.x1, w.z1) + top, b: data.ground(w.x2, w.z2) + top, hit: false }; }); }
-  const was = v.wallAt, old = was && hypot(v.cx - was[0], v.cz - was[1]) < 3 ? was : [v.cx - v.vx * dt, v.cz - v.vz * dt]; let P = null, moved = false; nc = 0;
-  for (const g of N.list) { const { w, tx, tz, L } = g, px = v.cx - w.x1, pz = v.cz - w.z1, al = clamp(px * tx + pz * tz, 0, L); g.hit = false; if (hypot(px - tx * al, pz - tz * al) > R + 1 && hypot(old[0] - w.x1 - tx * al, old[1] - w.z1 - tz * al) > R + 1) continue;
-    P ||= body(v); let nx = -tz, nz = tx, d0 = (old[0] - w.x1) * nx + (old[1] - w.z1) * nz; if (d0 < 0) { nx = -nx; nz = -nz; d0 = -d0; } const face = w.face || 0; d0 = max(0, d0 - face); const a0 = (old[0] - w.x1) * tx + (old[1] - w.z1) * tz, kind = CR.wall[w.kind] || CR.wall.concrete, first = nc; let deep = 0; NX = nx; NY = 0; NZ = nz;
-    const at = (s, x, y, z) => { const X = P.x + x - w.x1, Z = P.z + z - w.z1, d = X * nx + Z * nz - face; if (d >= 0) return; const t = X * tx + Z * tz, q = a0 + (t - a0) * d0 / (d0 - d || 1e-9); if (q < 0 || q > L || P.y + y > g.a + (g.b - g.a) * clamp(t / L, 0, 1)) return; const c = put(P, s, null, null, x, y, z, -d, 0); c.wall = w; deep = max(deep, -d); };
-    for (const s of P.s) { if (!s.on || (s.x + P.x - w.x1) * nx + (s.z + P.z - w.z1) * nz > s.b + face) continue; if (s.t === BOX) for (let i = 0; i < 8; i++) { const M = P.M, a = i & 1 ? s.h[0] : -s.h[0], b = i & 2 ? s.h[1] : -s.h[1], c = i & 4 ? s.h[2] : -s.h[2]; at(s, s.x + M[0] * a + M[3] * b + M[6] * c, s.y + M[1] * a + M[4] * b + M[7] * c, s.z + M[2] * a + M[5] * b + M[8] * c); }
-      else { const p = rim(s, -nx, 0, -nz), A = s.ax, k = s.w / 2 - abs((p[0] - s.x) * A[0] + (p[1] - s.y) * A[1] + (p[2] - s.z) * A[2]); for (const e of k > .01 ? [-k, k] : [0]) at(s, p[0] + A[0] * e, p[1] + A[1] * e, p[2] + A[2] * e); } }
-    g.hit = nc > first; const fast = hypot(v.vx, v.vz) * dt > .05; let m = first; for (let i = first; i < nc; i++) if (!fast || C[i].pen > deep - .04) { const t = C[m]; C[m] = C[i]; C[i] = t; m++; } nc = m;     // only what touched first counts, the rest follows in the next steps
-    for (let i = first; i < nc; i++) { const c = C[i]; c.mu = kind.mu; c.e = kind.e; if (c.a.part) c.top = table(v)[c.a.part][1] * 1.05 * P.m / (nc - first); if (kind.deep && c.pen < kind.deep) { c.force = (kind.f0 + kind.f1 * c.pen) / (nc - first); c.top = min(c.top, c.force * dt); } } }
-  // free ends of a wall: a post, unless the faces beside it already hold the car
-  for (const g of N.list) for (const [x, z, y] of [[g.w.x1, g.w.z1, g.a], [g.w.x2, g.w.z2, g.b]]) { if (hypot(v.cx - x, v.cz - z) > R + 1) continue; if (N.list.some(o => o.hit && (hypot(o.w.x1 - x, o.w.z1 - z) < .2 || hypot(o.w.x2 - x, o.w.z2 - z) < .2))) continue; P ||= body(v); if (post(P, v, x, z, y, g, dt, joint(N.list, g, x, z, old))) { g.hit = true; break; } }
-  if (nc) { P.last = 1; solve(dt, 12); for (let i = 0; i < nc; i++) if (C[i].jn > 0) mark(C[i], P, 1); let sx = 0, sz = 0;
-    for (let r = 0; r < 3; r++) for (let i = 0; i < nc; i++) { const c = C[i], K = CR.wall[c.wall.kind] || CR.wall.concrete, left = c.pen - sx * c.nx - sz * c.nz - .004, q = K.deep ? max(left - K.deep, r ? 0 : min(left, .5 * dt)) : left; if (q > 0) { sx += c.nx * q; sz += c.nz * q; } }
-    P.rem = 0; write(P, sx, 0, sz); moved = true; for (let i = 0; i < nc; i++) if (C[i].jn > 0) wound(C[i], P, null, 1); }
-  rubbing(v, dt); v.wallAt = was || [0, 0]; v.wallAt[0] = v.cx; v.wallAt[1] = v.cz; return moved;
-};
-// Where two pieces of a wall meet at a shallow angle nothing sticks out: a car sliding along must not catch there. The direction halfway between both faces, toward the car.
-function joint(L, g, x, z, old) { for (const o of L) if (o !== g && (hypot(o.w.x1 - x, o.w.z1 - z) < .2 || hypot(o.w.x2 - x, o.w.z2 - z) < .2)) { const k = g.tx * o.tx + g.tz * o.tz; if (abs(k) < .7) continue; let a = g.tx + sign(k) * o.tx, b = g.tz + sign(k) * o.tz; const l = hypot(a, b); a /= l; b /= l; const q = (old[0] - x) * -b + (old[1] - z) * a < 0 ? -1 : 1; return [-b * q, a * q]; } return null; }
-function post(P, v, x, z, top, g, dt, face) {                     // upright edge against the boxes seen from above
-  const M = P.M, D = hypot(v.vx, v.vz) * dt, n = max(1, ceil(D / .25));
-  for (let k = 1; k <= n; k++) for (const s of P.s) { if (!s.on || P.y + s.y - (s.t === BOX ? s.h[1] : s.r) > top) continue; const f = (1 - k / n) * dt, X = x - P.x - s.x + v.vx * f, Z = z - P.z - s.z + v.vz * f, hx = s.t === BOX ? s.h[0] : s.w / 2, hz = s.t === BOX ? s.h[2] : s.r, l1 = hypot(M[0], M[2]) || 1, l2 = hypot(M[6], M[8]) || 1, ax = M[0] / l1, az = M[2] / l1, bx = M[6] / l2, bz = M[8] / l2, a = X * ax + Z * az, b = X * bx + Z * bz; if (abs(a) >= hx || abs(b) >= hz) continue;
-    if (face) { [NX, NZ] = face; NY = 0; const q = hx * abs(ax * NX + az * NZ) + hz * abs(bx * NX + bz * NZ) + X * NX + Z * NZ, c = put(P, s, null, null, X + s.x, s.y, Z + s.z, max(0, q), 0), K = CR.wall[g.w.kind] || CR.wall.concrete; c.wall = g.w; c.mu = K.mu; c.e = K.e; if (s.part) c.top = table(v)[s.part][1] * 1.05 * P.m; return true; }
-    const va = -(v.vx * ax + v.vz * az), vb = -(v.vx * bx + v.vz * bz), slow = D < .02, ta = slow ? hx - abs(a) : va ? (hx + sign(va) * a) / abs(va) : 1e9, tb = slow ? hz - abs(b) : vb ? (hz + sign(vb) * b) / abs(vb) : 1e9;      // the side it came in through
-    const side = ta < tb, sg = side ? slow ? sign(a) || 1 : -sign(va) : slow ? sign(b) || 1 : -sign(vb), pen = side ? hx - sg * a : hz - sg * b; NX = -(side ? ax : bx) * sg; NZ = -(side ? az : bz) * sg; NY = 0;
-    const c = put(P, s, null, null, X + s.x, s.y, Z + s.z, pen + max(0, -(v.vx * NX + v.vz * NZ)) * f, 0), K = CR.wall[g.w.kind] || CR.wall.concrete; c.wall = g.w; c.mu = K.mu; c.e = K.e; if (s.part) c.top = table(v)[s.part][1] * 1.05 * P.m; return true; }
-  return false;
-}
-
 // ---------- damage ----------
 const lost = (r, b) => clamp((b - r[0]) / (r[1] - r[0]), 0, 1), lose = (r, a, b) => lost(r, b) - lost(r, a);     // share lost in a hit of b; as one hit grows from a to b
 // v.hits: the last 12 hits, oldest first: { n: running number, t: time on the vehicle's clock (s), v: closing speed (m/s), dv: jump in speed (m/s), place: 'front' | 'rear' | 'left' | 'right' | 'top' | 'under',
-//   wheel: 0..3 or -1, other: 'vehicle' | 'concrete' | 'rail' | 'tyres' | 'rock' | 'ground', who: the other vehicle or null (left out of JSON), x, y, z, broke: parts lost in it ['fwing', 'susp2', ...] }
+//   wheel: 0..3 or -1, other: 'vehicle' | 'rock' | 'ground', who: the other vehicle or null (left out of JSON), x, y, z, broke: parts lost in it ['fwing', 'susp2', ...] }
 function note(v, other, who, place, wheel, x, y, z) { const H = v.hits ||= [], h = { n: v.hitCount = (v.hitCount || 0) + 1, t: v.clock || 0, last: v.clock || 0, v: 0, dv: 0, place, wheel, other, who, x, y, z, broke: [], zones: {} }; Object.defineProperty(h, 'who', { enumerable: false }); H.push(h); if (H.length > 12) H.shift(); return h; }
 function mark(c, P, s) {                                    // scraping, for sparks and sound; standing on something is not flying
-  if (!P || P.v.remote || P.v.kind === 'drone') return; const v = P.v; if (c.ny * s > .5) v.held = 3; const w = (c.a.t === WHEEL) + (c.b && c.b.t === WHEEL ? 1 : 0); if (c.slip > 2) { const r = v.rub ||= {}; if (r.t !== v.clock || r.v < c.slip) Object.assign(r, { t: v.clock, x: c.A.x + c.x, y: c.A.y + c.y, z: c.A.z + c.z, v: c.slip, nx: c.nx * s, ny: c.ny * s, nz: c.nz * s, metal: c.wall ? c.wall.kind !== 'tyres' : !w, force: c.jn, on: c.wall ? c.wall.kind : 'vehicle' }); }
+  if (!P || P.v.remote || P.v.kind === 'drone') return; const v = P.v; if (c.ny * s > .5) v.held = 3; const w = (c.a.t === WHEEL) + (c.b && c.b.t === WHEEL ? 1 : 0); if (c.slip > 2) { const r = v.rub ||= {}; if (r.t !== v.clock || r.v < c.slip) Object.assign(r, { t: v.clock, x: c.A.x + c.x, y: c.A.y + c.y, z: c.A.z + c.z, v: c.slip, nx: c.nx * s, ny: c.ny * s, nz: c.nz * s, metal: !w, force: c.jn, on: 'vehicle' }); }
 }
 function wound(c, P, O, s) {
   if (!P || P.v.remote || c.v0 < .5) return; const v = P.v, who = O ? O.v : null;
   if (v.kind === 'drone') { const M = O ? O.m : 1e9; v.bang(c.v0 * 2 * M / (P.m + M), 1, `Hit another vehicle at ${(c.v0 * KMH).toFixed(0)} km/h.`); return; }
-  const K = c.wall ? CR.wall[c.wall.kind] || CR.wall.concrete : null, q = s > 0 ? c.a : c.b, M = P.M, x = s > 0 ? c.x : c.u, y = s > 0 ? c.y : c.v, z = s > 0 ? c.z : c.w, lx = x * M[0] + y * M[1] + z * M[2], lz = x * M[6] + y * M[7] + z * M[8], nx = s * (c.nx * M[0] + c.ny * M[1] + c.nz * M[2]), ny = s * (c.nx * M[3] + c.ny * M[4] + c.nz * M[5]), nz = s * (c.nx * M[6] + c.ny * M[7] + c.nz * M[8]);
+  const q = s > 0 ? c.a : c.b, M = P.M, x = s > 0 ? c.x : c.u, y = s > 0 ? c.y : c.v, z = s > 0 ? c.z : c.w, lx = x * M[0] + y * M[1] + z * M[2], lz = x * M[6] + y * M[7] + z * M[8], nx = s * (c.nx * M[0] + c.ny * M[1] + c.nz * M[2]), ny = s * (c.nx * M[3] + c.ny * M[4] + c.nz * M[5]), nz = s * (c.nx * M[6] + c.ny * M[7] + c.nz * M[8]);
   const place = q.part === 'fwing' ? 'front' : q.part === 'rwing' ? 'rear' : abs(ny) > .75 ? ny < 0 ? 'top' : 'under' : abs(nz) > abs(nx) * .9 ? nz > 0 ? 'front' : 'rear' : lx < 0 ? 'left' : 'right';
-  hurt(v, c.jn / P.m * (K ? K.hurt : 1), c.v0, place, q.t === WHEEL ? q.i : -1, lx, lz, c.wall ? c.wall.kind || 'concrete' : 'vehicle', who, c.A.x + c.x, c.A.y + c.y, c.A.z + c.z);
+  hurt(v, c.jn / P.m, c.v0, place, q.t === WHEEL ? q.i : -1, lx, lz, 'vehicle', who, c.A.x + c.x, c.A.y + c.y, c.A.z + c.z);
 }
-// Sliding along a wall: steady loss of speed while it touches (contact comes and goes from step to step, so it counts for 0.1 s) and slow wear of what
-// touches, never enough to break it off. rubbed: seconds of rubbing, runs back when free.
-const wear = (F, k, d, least) => { if (F[k] > least) F[k] = max(least, F[k] - d); };
-function rubbing(v, dt) {
-  const t = v.clock || 0, h = hypot(v.vx, v.vz); let g = v.along; if (v.kind === 'drone' || v.remote) return;
-  for (let i = 0; i < nc; i++) { const c = C[i]; if (!c.wall || c.jn <= 0 || h < 3) continue; const dx = c.wall.x2 - c.wall.x1, dz = c.wall.z2 - c.wall.z1, l = hypot(dx, dz) || 1; if (abs(v.vx * dx + v.vz * dz) / l < h * .8) continue; g ||= v.along = { t: -9, s: 0 }; g.t = t; g.x = dx / l; g.z = dz / l; g.kind = c.wall.kind; g.wheel = c.a.t === WHEEL ? c.a.i : -1; g.part = c.a.part || ''; }
-  if (!g) return; if (t - g.t > .1 || h < 1) { g.s = max(0, g.s - dt * .5); return; } g.s = min(9, g.s + dt); const k = clamp(h / 45, .25, 1) * clamp((g.s - .3) / .6, 0, 1), F = v.health;       // a short brush costs little, staying there a lot
-  const a = v.vx * g.x + v.vz * g.z, d = min(abs(a), (CR.wall[g.kind] || CR.wall.concrete).rub * k * dt) * sign(a); v.vx -= g.x * d; v.vz -= g.z * d;
-  if (F && g.s > .4 && v.state !== 'crashed') { const q = dt * min(1, h / 40); wear(F, 'body', .05 * q, .4); if (g.wheel >= 0) wear(F.susp, g.wheel, .03 * q, .5); if (g.part) wear(F, g.part, .04 * q, .5); } }
-// True while a vehicle keeps scraping along a wall, for the message on the screen
-G.rubbing = v => !!v.along && v.along.s > .35 && (v.clock || 0) - v.along.t < .8 && hypot(v.vx, v.vz) > 3;
 // One contact is one hit, however long it lasts. The pushes of its steps and points are added up, a steady push leaks away again, and the
 // damage is that of the highest sum so far: rubbing on after a hit costs nothing more.
 const leak = (z, t, h) => { if (t > h.top + .15) z.sum = max(0, z.sum - CR.steady * (t - z.t)); z.t = t; };
@@ -275,8 +226,8 @@ function hurt(v, dv, speed, place, wheel, lx, lz, other, who, x, y, z) {
   [F.fwing, F.rwing, ...F.susp].forEach((k, i) => { if (k <= 0 && had[i] > 0) h.broke.push(i < 2 ? ['fwing', 'rwing'][i] : 'susp' + (i - 2)); });
   // the whole vehicle
   const lim = place === 'front' ? T.front : place === 'rear' ? T.rear : place === 'top' ? T.top : T.side, [d0, w0] = grow(h.all), u0 = w0 * d0 / lim, u = w * (h.dv = h.all.peak) / lim, g = k => max(0, min(k, 1) - .6) * .9; F.body = clamp(F.body - max(0, min(u, 1) - .3) * .7 + max(0, min(u0, 1) - .3) * .7, 0, F.body);
-  if (v.state === 'crashed') return; v.damage += max(0, g(u) - g(u0)); const what = other === 'vehicle' ? 'another vehicle' : (CR.wall[other] || CR.wall.concrete).name;
-  if (u >= 1 || v.damage >= 1) v.crash(u >= 1 ? `Hit ${what} at ${(h.v * KMH).toFixed(0)} km/h.` : 'Too many hard hits. The suspension broke.', h.dv * 1.3);
+  if (v.state === 'crashed') return; v.damage += max(0, g(u) - g(u0));
+  if (u >= 1 || v.damage >= 1) v.crash(u >= 1 ? `Hit another vehicle at ${(h.v * KMH).toFixed(0)} km/h.` : 'Too many hard hits. The suspension broke.', h.dv * 1.3);
 }
 // Hits that ground.js finds itself: rocks (wheel 0..3, or 4 and up for the frame) and hard landings. They bend parts, bang() decides about the crash.
 G.knock = (v, other, speed, wheel, x, y, z) => {
@@ -286,13 +237,7 @@ G.knock = (v, other, speed, wheel, x, y, z) => {
   if (wheel < 4) { const p = F.susp[wheel]; F.susp[wheel] = max(min(p, .12), p - lose(T.susp, a * k, speed * k)); } else if (h.place === 'front') { F.fwing = max(0, F.fwing - lose(T.fwing, a * k, speed * k)); if (F.fwing <= 0 && !h.broke.includes('fwing')) h.broke.push('fwing'); }
 };
 // Bent or missing wheels: less grip and more drag on that corner, so the vehicle pulls to that side. Called each step after the ground was read.
-G.limp = v => { const S = v.health && v.health.susp, f = v.kind === 'formula' ? 3 : 1; if (!S) return; for (let i = 0; i < 4; i++) { const k = 1 - S[i]; if (k <= 0) continue; const w = v.wheels[i]; if (S[i] <= 0) { w.mu *= .5; w.roll += .22; } else { w.mu *= 1 - .08 * f * k; w.roll += .025 * f * k; } } };
-
-// Where a recovered vehicle is put back: on a circuit on the nearest piece of track, at least a car's width from its edge and facing the right way; elsewhere where it is.
-G.backOnTrack = v => {
-  const t = v.data.track, x = v.x, z = v.z; if (!t || !t.pts || v.data.surface?.(x, z)?.kind === 'pit') return [x, z, v.yaw]; const p = t.pts, n = p.length; let b = 0, d = 1e18; for (let i = 0; i < n; i++) { const q = (p[i][0] - x) ** 2 + (p[i][1] - z) ** 2; if (q < d) { d = q; b = i; } }
-  if (d > 1e4) return [x, z, v.yaw]; const A = p[(b + n - 1) % n], B = p[(b + 1) % n], l = hypot(B[0] - A[0], B[1] - A[1]) || 1, tx = (B[0] - A[0]) / l, tz = (B[1] - A[1]) / l, room = max(0, (t.hw?.[b] ?? t.hw ?? 5) - 1.8), o = clamp((x - p[b][0]) * -tz + (z - p[b][1]) * tx, -room, room);
-  return [p[b][0] - tz * o, p[b][1] + tx * o, Math.atan2(-tx, -tz)]; };
+G.limp = v => { const S = v.health && v.health.susp; if (!S) return; for (let i = 0; i < 4; i++) { const k = 1 - S[i]; if (k <= 0) continue; const w = v.wheels[i]; if (S[i] <= 0) { w.mu *= .5; w.roll += .22; } else { w.mu *= 1 - .08 * k; w.roll += .025 * k; } } };
 
 // Sound and camera shake for the vehicle you drive, in proportion to the hit. Called once a frame; true when a new hit was felt.
 const felt = new WeakMap();
@@ -300,15 +245,15 @@ G.crashFeel = (v, audio, cams) => {
   if (!v.hits) return false; const f = felt.get(v) || { n: v.hitCount || 0, dv: 0 }; felt.set(v, f); let big = 0; for (const h of v.hits) { if (h.n < f.n) continue; if (h.n > f.n) { f.n = h.n; f.dv = 0; } if (h.dv > f.dv * 1.4 + .4) { big = max(big, h.dv - f.dv); f.dv = h.dv; } }
   if (big) { audio?.hit(clamp(big / 9, .06, 1)); cams?.bump(clamp(big * .022, .004, .22)); } const s = G.scraping(v); audio?.scrape?.(s ? min(1, s.v / 22) : 0, s && s.metal ? 'metal' : 'soft'); return big > 0; };
 // What the vehicle is being dragged along right now, or null: { x, y, z, v (m/s), metal }
-G.scraping = v => { const t = (v.clock || 0) - .03, r = v.rub && v.rub.t > t - (CR.wall[v.rub.on] ? .07 : 0) && v.rub.v > 2 ? v.rub : null, g = v.grind && v.grind.t > t ? v.grind : null; return r && (!g || r.v > g.v) ? r : g ? Object.assign(g, { metal: true, on: 'ground' }) : null; };
+G.scraping = v => { const t = (v.clock || 0) - .03, r = v.rub && v.rub.t > t && v.rub.v > 2 ? v.rub : null, g = v.grind && v.grind.t > t ? v.grind : null; return r && (!g || r.v > g.v) ? r : g ? Object.assign(g, { metal: true, on: 'ground' }) : null; };
 
 // ---------- words for the display ----------
-const PART = { fwing: { formula: 'front wing', quad: 'front cover', buggy: 'front cover' }, rwing: { formula: 'rear wing', quad: 'rear mudguards', buggy: 'rear panels' } }, WHERE = ['front left', 'front right', 'rear left', 'rear right'];
+const PART = { fwing: { quad: 'front cover', buggy: 'front cover' }, rwing: { quad: 'rear mudguards', buggy: 'rear panels' } }, WHERE = ['front left', 'front right', 'rear left', 'rear right'];
 G.partName = (kind, p) => p.startsWith('susp') ? WHERE[+p[4]] + ' wheel' : PART[p]?.[kind] || PART[p]?.buggy || p;
 // The worst damage in a few words, '' when all is well. H: health
-G.damageWord = (H, kind = 'formula') => { if (!H) return ''; const S = H.susp || [], n = S.filter(x => x <= 0).length, W = p => G.partName(kind, p), up = s => s[0].toUpperCase() + s.slice(1), low = min(...S, 1);
+G.damageWord = (H, kind = 'buggy') => { if (!H) return ''; const S = H.susp || [], n = S.filter(x => x <= 0).length, W = p => G.partName(kind, p), up = s => s[0].toUpperCase() + s.slice(1), low = min(...S, 1);
   return n > 1 ? n + ' wheels off' : n ? up(W('susp' + S.findIndex(x => x <= 0))) + ' off' : H.fwing < .35 ? up(W('fwing')) + ' broken' : H.rwing < .35 ? up(W('rwing')) + ' broken' : low < .35 ? up(W('susp' + S.indexOf(low))) + ' bent' : min(H.fwing, H.rwing) < .8 ? up(W(H.fwing <= H.rwing ? 'fwing' : 'rwing')) + ' damaged' : H.body < .5 ? 'Bodywork damaged' : low < .8 ? 'Wheel scraped' : ''; };
-G.hitText = (v, h) => { if (!h) return ''; const at = h.wheel >= 0 ? `with the ${WHERE[h.wheel]} wheel` : { front: 'with the front', rear: 'from behind', left: 'on the left side', right: 'on the right side', top: 'on the roof', under: 'from below' }[h.place], what = h.other === 'vehicle' ? 'Contact with another vehicle' : h.other === 'rock' ? 'Hit a rock' : h.other === 'ground' ? 'Hit the ground' : 'Hit ' + (CR.wall[h.other] || CR.wall.concrete).name;
+G.hitText = (v, h) => { if (!h) return ''; const at = h.wheel >= 0 ? `with the ${WHERE[h.wheel]} wheel` : { front: 'with the front', rear: 'from behind', left: 'on the left side', right: 'on the right side', top: 'on the roof', under: 'from below' }[h.place], what = h.other === 'vehicle' ? 'Contact with another vehicle' : h.other === 'rock' ? 'Hit a rock' : 'Hit the ground';
   return `${what} ${h.other === 'ground' ? '' : at + ' '}at ${(h.v * KMH).toFixed(0)} km/h.` + (h.broke.length ? ` Lost: ${h.broke.map(p => G.partName(v.kind, p)).join(', ')}.` : ''); };
 G.crashTools = { motion: v => motion(body(v)), hullOf, points: () => nc, contacts: () => C.slice(0, nc) };      // for tests
 }

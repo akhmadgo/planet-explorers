@@ -8,7 +8,7 @@ const bytes = f => mine(f) || process.env.RACE_LIVE ? (fs.existsSync(path.join(R
 globalThis.G ??= {};
 const has = f => !!bytes(f);
 const load = f => { const b = bytes(f); if (b) vm.runInThisContext(b.toString('utf8'), { filename: f }); };
-['js/util.js', 'js/sim.js', 'js/worlds.js', 'js/circuit.js', 'js/ground.js', 'js/formula.js', 'js/crash.js', 'js/race.js', 'js/racing.js', 'js/events.js', 'js/europa.js'].forEach(load);
+['js/util.js', 'js/sim.js', 'js/worlds.js', 'js/ground.js', 'js/crash.js', 'js/race.js', 'js/events.js', 'js/europa.js'].forEach(load);
 
 function readPng(file) {
   const b = bytes(path.relative(ROOT, path.resolve(ROOT, file))); let p = 8, w, h, bits, type; const idat = []; let pal;
@@ -33,16 +33,13 @@ const env = id => { const W = G.WORLDS[id]; return { g: W.g, rho: W.rho, a: W.a,
 const stamp = () => ['js/ground.js', 'js/sim.js', 'js/worlds.js'].map(f => f.slice(3, -3) + ' ' + (String(git('log', '-1', '--format=%h', '--', f) || '').trim() || 'none')).join(', ');
 
 // Runs an event with the player driven by the AI at a given skill. Keeps going until every rival is home when all is set.
-async function run(def, { skill = 0.97, seed = 1, all = false, max = 700, each, assist } = {}) {
-  const data = await worldData(def.world), ev = G.makeEvent(def, { data, env: env(def.world), seed, assist }), dt = 1 / 120, out = { nan: false, doneAt: null };
+async function run(def, { skill = 0.97, seed = 1, all = false, max = 700, each } = {}) {
+  const data = await worldData(def.world), ev = G.makeEvent(def, { data, env: env(def.world), seed }), dt = 1 / 120, out = { nan: false, doneAt: null };
   const v = ev.player, prev = ev.units.map(u => [u.vehicle.x, u.vehicle.z]), top = ev.units.map(() => 0); let jumps = 0, air = 0, tele = 0, t = 0, hits = 0;
-  // On the circuit a finished car is parked in the pits and Recover puts a car back on the road: those two moves are meant, all others count.
-  const moved = new Set(); if (ev.racing) ev.units.forEach((u, q) => { const v = u.vehicle, f = v.recover; if (f) v.recover = function (...a) { moved.add(q); return f.apply(this, a); }; });
   for (; t < max; t += dt) {
-    const gone = ev.units.map(u => !!u.gone);
     ev.step(dt, ev.state === 'done' ? null : ev.autopilot(skill));
-    ev.units.forEach((u, q) => { const w = u.vehicle, d = Math.hypot(w.x - prev[q][0], w.z - prev[q][1]); if (d > 1.2 && !(ev.racing && (moved.has(q) || u.gone && !gone[q]))) tele++; prev[q] = [w.x, w.z]; if (!(Math.abs(w.x + w.y + w.z + (w.speed || 0)) < 1e6)) out.nan = true; top[q] = Math.max(top[q], w.speed || 0); });
-    moved.clear(); if (v.airborne) air += dt; if (each) each(ev, t); if (out.nan) break;
+    ev.units.forEach((u, q) => { const w = u.vehicle, d = Math.hypot(w.x - prev[q][0], w.z - prev[q][1]); if (d > 1.2) tele++; prev[q] = [w.x, w.z]; if (!(Math.abs(w.x + w.y + w.z + (w.speed || 0)) < 1e6)) out.nan = true; top[q] = Math.max(top[q], w.speed || 0); });
+    if (v.airborne) air += dt; if (each) each(ev, t); if (out.nan) break;
     if (ev.state === 'done' && out.doneAt == null) out.doneAt = t;
     if (ev.state === 'done' && (!all || ev.rivals.every(r => r.finished))) break;
   }

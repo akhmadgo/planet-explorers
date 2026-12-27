@@ -1,22 +1,6 @@
 // What marks the course in the world: gates, rings, landing pads and side markers. The next gate is bright, the rest are dim.
 { globalThis.G ??= {};
-// On the asphalt circuit the road is painted, so there are no posts: only the start lights, and arrows on the road that show the line and when to brake.
-function circuitView(scene, data, ev) {
-  const T = G.THREE, root = new T.Group(), N = 30, guide = G.Circuit.makeGuide(ev); scene.add(root); let lastS = 0;
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1.3, 0, .75, 0, 0, -.75, 0, 0, .15, 1.3, 0, .75], 3)); g.setIndex([0, 2, 1, 2, 3, 1]);
-  const m = new T.MeshBasicMaterial({ transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), o = new T.InstancedMesh(g, m, N), COL = [0x37d67a, 0xffc62b, 0xff3b30].map(c => new T.Color(c)), M4 = new T.Matrix4(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(); o.frustumCulled = false; o.renderOrder = 1; for (let i = 0; i < N; i++) o.setColorAt(i, COL[0]); root.add(o);
-  return { root, plumb: null,
-    update(p) {
-      data.setLights?.(ev.lights ? ev.lights.on : (ev.state === 'countdown' ? Math.min(5, Math.floor((3 - ev.countdown) / .6) + 1) : 0));      // one light after another; all out means go
-      if (ev.racing) { o.visible = false; return; }
-      const w = data.where(p.x, p.z), me = ev.units?.find(u => u.player), lost = !w || !guide || ev.state === 'done' || me?.missed || ev.wrongWay || Math.abs(w.d) > w.hw + 12, v = Math.hypot(p.vx, p.vz); ev.turn = lost ? null : guide.turn(w.s, v); if (w) lastS = w.s; ev.back = lost && guide && ev.state !== 'done' && !me?.missed ? guide.at(lastS + 25) : null; o.visible = !lost && G.settings?.hints !== false; if (!o.visible) return;
-      const step = 7, s0 = Math.ceil((w.s + 9) / step) * step, reach = Math.min(200, 45 + v * 2.2); let n = 0;
-      for (let s = s0; s < w.s + reach && n < N; s += step) { const q = guide.at(s), h = data.ground(q.x, q.z), e = data.normal(q.x, q.z); Y.set(...e); Z.set(-q.tx, 0, -q.tz); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); const k = 1 + (s - w.s) / 160; M4.makeBasis(X.multiplyScalar(k), Y, Z.multiplyScalar(k * 1.6)).setPosition(q.x, h + .035, q.z); o.setMatrixAt(n, M4); o.setColorAt(n, COL[guide.state(s, v)]); n++; }
-      o.count = n; o.instanceMatrix.needsUpdate = true; o.instanceColor.needsUpdate = true; },
-    dispose() { data.setLights?.(0); scene.remove(root); g.dispose(); m.dispose(); o.dispose(); } };
-}
 G.makeCourseView = (scene, data, ev) => {
-  if (data.track && ev.course) return circuitView(scene, data, ev);
   const T = G.THREE, root = new T.Group(), junk = [], own = o => (junk.push(o), o); scene.add(root);
   const cssv = (document.documentElement.dataset.world = ev.def.world, getComputedStyle(document.documentElement).getPropertyValue('--hot').trim()), HOT = new T.Color(cssv || '#ff7a2e'); const post = own(new T.MeshStandardMaterial({ color: 0xe9e6df, roughness: .55 })), dim = own(new T.MeshStandardMaterial({ color: 0x9aa3aa, roughness: .7 })), hot = own(new T.MeshBasicMaterial({ color: HOT, toneMapped: false, fog: false })), glow = own(new T.MeshBasicMaterial({ color: HOT, transparent: true, opacity: .28, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false }));
   const pole = own(new T.CylinderGeometry(.07, .09, 1, 10)), bar = own(new T.BoxGeometry(1, .5, .06)), foot = own(new T.CylinderGeometry(.35, .42, .12, 16)), drone = ev.def.vehicle === 'drone', add = (g, m, p, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };

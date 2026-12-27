@@ -1,9 +1,6 @@
-// Shared by the collision tests and pictures: a test track, walls and, until js/formula.js is there, a stand-in for the single-seater.
-{ const G = globalThis.G, { sqrt } = Math;
-  if (!G.SPEC.formula) { const V = { m0: 705, cg0: .3, I0: [780, 860, 150], ride: .4, reach: [0, 0], base: 3.4, zf: -1.8, tw: [1.55, 1.5], R: [.36, .36], wid: [.3, .38], travel: [.09, .09], sag: [.02, .025], Iw: [1.3, 1.6], P: 6e5, F0: 11000, vmax: 90, split: 0, brake: 2, bf: .58, CdA: 1.2, steer: .33, rate: 2.5, gyro: 0, arb: .5,
-      hard: 9, bump: 9, headHard: 8, batt: 1e9, radius: 2.6, circ: [.8, 1.4], ch: .4, body: [[-.7, .05, -2.4], [.7, .05, -2.4], [-.4, .05, 1.6], [.4, .05, 1.6], [-.35, .6, -.6], [.35, .6, -.6], [-.4, .9, 1.9], [.4, .9, 1.9], [0, .97, 0]], head: 99, solid: [[0, .35, -1.6, .25], [0, .35, 0, .35], [0, .35, 1.2, .3]] }, r = 100, m = V.m0 + r;
-    Object.assign(V, { m, mRef: m, cg: (V.m0 * V.cg0 + r * V.ride) / m, I: V.I0.slice(), shift: [0, 0], zr: V.zf + V.base }); const f = m * 9.81 * V.zr / V.base / 2, b = m * 9.81 / 2 - f; V.N0 = [f, b]; V.k = [f / V.sag[0], b / V.sag[1]]; V.c = [2 * sqrt(V.k[0] * f / 9.81), 2 * sqrt(V.k[1] * b / 9.81)]; G.SPEC.formula = V; }
-  G.testBed = ({ walls = [], h = () => 0, mu = 1.3, soft = 0, roll = .012 } = {}) => ({ ground: h, normal: () => [0, 1, 0], surface: () => ({ mu, roll, soft, kind: 'asphalt' }), rocks: () => [], HALF: 1e9, ...(walls.length ? { walls: (x, z, r) => walls.filter(w => { const L = (w.x2 - w.x1) ** 2 + (w.z2 - w.z1) ** 2, t = Math.max(0, Math.min(1, ((x - w.x1) * (w.x2 - w.x1) + (z - w.z1) * (w.z2 - w.z1)) / L)); return Math.hypot(x - w.x1 - t * (w.x2 - w.x1), z - w.z1 - t * (w.z2 - w.z1)) < r; }) } : {}) });
+// Shared by the collision tests and pictures: a flat test ground and a vehicle rolling on it.
+{ const G = globalThis.G;
+  G.testBed = ({ h = () => 0, mu = 1.3, soft = 0, roll = .012 } = {}) => ({ ground: h, normal: () => [0, 1, 0], surface: () => ({ mu, roll, soft }), rocks: () => [], HALF: 1e9 });
   G.testEarth = { g: 9.81, rho: 1.2, a: 344, wind: 0 };
   G.testCar = (kind, x, z, yaw, speed = 0, data = G.testBed(), env = G.testEarth) => { const v = G.makeVehicle(kind, { data, env, seed: 1 }); v.reset(x, z, yaw); v.vx = -Math.sin(yaw) * speed; v.vz = -Math.cos(yaw) * speed; for (const w of v.wheels) w.omega = speed / w.r; v.pose(); return v; };
 }

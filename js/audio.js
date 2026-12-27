@@ -45,12 +45,6 @@ G.makeAudio = () => {
       v.bg = gain(0, mix); v.b1 = osc(A.blade, v.bg); v.b2 = osc(A.blade, v.bg);
       v.cg = gain(0, mix); const chop = gain(.5, v.cg); noise(filt('bandpass', 640, .6, chop)); v.lfo = osc(null, gain(.5, chop.gain));
       v.wg = gain(0, mix); v.wh = osc(null, v.wg);
-    } else if (kind === 'formula') {                             // six cylinders: three bangs a turn, plus the half orders that make it rough
-      A.pipe ||= (() => { const k = 24, im = new Float32Array(k), re = new Float32Array(k); for (let i = 1; i < k; i++) { im[i] = (i % 3 === 0 ? 1 : i % 3 === 1 ? .34 : .22) / Math.pow(i / 3, .75) * (i < 3 ? .5 : 1); re[i] = im[i] * .4 * Math.sin(i * 2.4); } return c.createPeriodicWave(re, im); })();
-      v.eg = gain(0, mix); const dirt = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.2); dirt.curve = cv; v.ef = filt('lowpass', 2500, .8, v.eg); dirt.connect(v.ef); const pre = gain(.7, dirt); v.m1 = osc(A.pipe, pre); v.m2 = osc(A.pipe, pre);
-      v.ng = gain(0, mix); v.nf = filt('bandpass', 900, .8, v.ng); noise(v.nf);              // air and exhaust
-      v.gg = gain(0, mix); v.g1 = osc(null, v.gg); v.wg = gain(0, mix); v.wh = osc(A.motor, v.wg);      // turbine; electric boost
-      v.sg = gain(0, mix); v.sf = filt('bandpass', 950, 3.5, v.sg); noise(v.sf); v.tg = gain(0, mix); v.tf = filt('bandpass', 420, .6, v.tg); noise(v.tf); v.gear = 1;
     } else {
       v.mg = gain(0, mix); v.m1 = osc(A.motor, v.mg); v.m2 = osc(A.motor, v.mg);            // two motors, a hair apart
       v.gg = gain(0, mix); v.g1 = osc(null, v.gg);                                         // gear mesh
@@ -108,14 +102,6 @@ G.makeAudio = () => {
       const r = clamp(fin(o.rpm), 0, 1.3) * dead, f = Math.max(3, o.craft?.rpm > 0 ? o.craft.rpm / 30 * dead : r * (W.rho > 1 ? 34 : 85)) * dop, k = Math.min(1, r * 1.5);
       S(v.b1.frequency, f); S(v.b2.frequency, f * 1.007); S(v.lfo.frequency, f); S(v.wh.frequency, Math.max(20, f * 11.5));
       S(v.bg.gain, k * (.2 + .12 * v.load)); S(v.cg.gain, k * .34); S(v.wg.gain, k * .03); return;
-    }
-    if (v.kind === 'formula') {                                    // revs 0..1 of 12000 a minute; the sound wave repeats once a turn
-      const r = clamp(fin(o.revs, .3), .2, 1.05), f = 200 * r * dop, cut = fin(o.shiftT) > 0, ld = cut ? .1 : v.load, k = clamp(spd / 80, 0, 1), sl = clamp(fin(o.slip), 0, 1), soft = clamp(fin(o.soft, 0) * 2, 0, 1);
-      S(v.m1.frequency, f, .018); S(v.m2.frequency, f * 1.004, .018); S(v.ef.frequency, 500 + 2600 * r + 3800 * ld * r, .03); S(v.eg.gain, dead * (.1 + .1 * r + .2 * ld) * (cut ? .35 : 1), .014);
-      S(v.nf.frequency, 500 + 2400 * r); S(v.ng.gain, dead * (.02 + .1 * ld * r)); S(v.g1.frequency, 1900 + 5200 * r); S(v.gg.gain, dead * (.004 + .012 * r * (1 - ld)));
-      const on = o.boost?.on; S(v.wh.frequency, 260 + 11 * spd, .04); S(v.wg.gain, dead * (on ? .055 : fin(o.brake) > .1 && spd > 12 ? .03 : 0), .06);
-      S(v.sf.frequency, soft ? 500 : 820 + 260 * sl); S(v.sf.Q, soft ? .5 : 3.5); S(v.sg.gain, (sl > .25 ? (sl - .25) * .55 : 0) * Math.min(1, spd / 8)); S(v.tf.frequency, 260 + 500 * k); S(v.tg.gain, .24 * k * (1 + soft));
-      if (me && fin(o.gear, 1) !== v.gear) { const up = o.gear > v.gear; v.gear = o.gear; if (spd > 6) thump(up ? .16 : .1, up ? 520 : 900, up ? .1 : .13, up ? 'lowpass' : 'bandpass'); } return;      // crack of a gear change
     }
     const wh = o.wheels || [], on = wh.length ? wh.filter(w => w.contact).length / wh.length : 1, sf = fin(o.soft, W.soft), rpm = clamp(Math.max(fin(o.rpm), spd / 40), 0, 1.4) * dead;
     const f = (38 + rpm * 420) * dop, idle = Math.min(1, rpm * 9);                         // electric: silent when still

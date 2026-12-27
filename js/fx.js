@@ -3,7 +3,7 @@
 // Without air there are only grains: they are not slowed, do not spread into clouds, and leave clean arcs.
 {
 globalThis.G ??= {};
-const TINT = { mars: 0xdba676, moon: 0xa3a19b, earth: 0xe3d3b0, titan: 0xb0622c, circuit: 0xb9aa88 }, { min, max, hypot, abs, exp, random, PI, sin, cos, sqrt } = Math;
+const TINT = { mars: 0xdba676, moon: 0xa3a19b, earth: 0xe3d3b0, titan: 0xb0622c }, { min, max, hypot, abs, exp, random, PI, sin, cos, sqrt } = Math;
 G.makeFx = (scene, world) => {
   const T = G.THREE, env = world.cfg || world.env || world, g = env.g || 3.71, rho = env.rho || 0, wind = (env.wind || 0) * .5, air = rho > 1e-4, thick = min(1, rho / 1), id = world.id || env.id, rn = () => random() * 2 - 1;
   const N = air ? 2600 : 5000, pos = new Float32Array(N * 3), dat = new Float32Array(N * 4), vel = new Float32Array(N * 3), age = new Float32Array(N), life = new Float32Array(N).fill(-1), size = new Float32Array(N), grow = new Float32Array(N), alpha = new Float32Array(N), grain = new Uint8Array(N); let at = 0, live = 0;
@@ -34,7 +34,7 @@ G.makeFx = (scene, world) => {
     if (!air) return; const k = min(1, max(0, w.vs - 3.5) / 14) * min(1.5, w.load / max(1, v.mass * g / 4)); if (k <= 0) return; m.acc = (m.acc || 0) + k * dt * 70 * q; let n = min(6, m.acc | 0); m.acc -= n;
     while (n-- > 0) { const u = rn() * w.w * .5, x = w.gx + v.M[0] * u + v.vx * dt * random(), z = w.gz + v.M[2] * u + v.vz * dt * random(); put(x, world.ground(x, z) + .1, z, v.vx * .22 + rn() * .7, .35 + .5 * random(), v.vz * .22 + rn() * .7, 2, .3, .1 + .2 * k, 1.1 + 1.3 * random(), 1.5 + k); } }
   // Sparks are bits of metal so hot that they burn: many in air with oxygen, a few that only glow elsewhere. They fly like stones.
-  const oxygen = { earth: 1, circuit: 1 }[id] || .3;
+  const oxygen = id === 'earth' ? 1 : .3;
   function sparks(x, y, z, v, n, nx = 0, nz = 0) { n *= oxygen; n = (n | 0) + (random() < n % 1); while (n-- > 0) { const s = .5 + .5 * random(), sp = hypot(v.vx, v.vz); put(x + rn() * .12, y + .03, z + rn() * .12, v.vx * s + nx * 3 * random() + rn() * (.6 + sp * .07), .6 + random() * (1 + sp * .06), v.vz * s + nz * 3 * random() + rn() * (.6 + sp * .07), 3, .012 + .014 * random(), 1, .25 + .6 * random() ** 2); } }
   // ---------- broken bits: small pieces that lie around for a while ----------
   const B = 160, bits = new T.InstancedMesh(new T.BoxGeometry(1, .18, .6), new T.MeshStandardMaterial({ roughness: .5, metalness: .15 }), B), bit = Array.from({ length: B }, () => ({ t: 0 })), bm = new T.Matrix4(), bq = new T.Quaternion(), be = new T.Euler(), bs = new T.Vector3(), bp = new T.Vector3(), bc = new T.Color(); let bAt = 0, bUp = false; bits.frustumCulled = false; bits.castShadow = true; for (let i = 0; i < B; i++) bits.setMatrixAt(i, bm.makeScale(0, 0, 0)); for (let i = 0; i < B; i++) bits.setColorAt(i, bc.setHex([0x17181b, 0x222428, 0x3a3c40, 0xb9bdc3, 0xd8d8d4][i % 5])); bits.visible = false; scene.add(bits);
