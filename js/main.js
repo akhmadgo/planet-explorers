@@ -22,7 +22,7 @@ function warm(cast, flies) {
 }
 const IDLE = { fwd: 0, right: 0, up: 0, turn: 0 };
 
-function drop() { if (!run) return; const r = run; run = null; if (r.ex) return r.ex.dispose(); r.cast.forEach(c => c.model.dispose()); r.fx.dispose(); r.view.dispose(); world.clearDents(); }
+function drop() { if (!run) return; const r = run; run = null; G.eyeAt = null; if (r.ex) return r.ex.dispose(); r.cast.forEach(c => c.model.dispose()); r.fx.dispose(); r.view.dispose(); world.clearDents(); }
 // Loads a world unless it is already here or on its way. It starts while the player reads about the race or the mission, so most of the wait is over before Play.
 let coming = null;
 function bring(id, tell) {
