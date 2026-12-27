@@ -106,6 +106,7 @@ Every mission and race is open from the start. To earn them with medals instead,
 - You can walk under ships, and drones can fly through roofs.
 - Racing friends has been tested with several browsers on one computer, not yet between two homes.
 - Race difficulty was set with computer drivers, not people.
+- In the Titan quad race, the two slowest rivals can hold each other up on a dune for about 8 seconds.
 - Europa's cracks and ice blocks are smaller than the real ones, so that they can be driven. Its ground is made by a program, because nobody has mapped it closely enough.
 - The full tour takes about 34 minutes on foot. Use **Skip the walk** to shorten it.
 
