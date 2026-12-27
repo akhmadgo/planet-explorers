@@ -116,7 +116,7 @@ const W = G.WORLDS.europa = { id: 'europa', name: 'Europa', place: 'Ridged ice p
   g, rho: 0, a: 0, tempC: -170, wind: 0, sun: { az: SKY.sun.az, el: SKY.sun.el }, palette: { ink: '#10161f', accent: '#8fd0ff' }, dust: 0xe9f2ff, dirt: .26,
   ground: { mu: friction, roll: .045, soft: .2 }, hard: [.78, .035], deep: [.56, .11], rock: { cell: 27, p: .42, min: .25, max: 1.5, k: 1.6 },
   data: { y0: 0, base: 0, step: .001, nf: NF, sf: SF, fbase: 0, fstep: .02, R: 1560800 }, build,
-  finish(w) { const { course } = made, base = w.rocks, clear = o => { const i = clamp(round(o.x / S + N / 2 - .5), 0, N - 1), j = clamp(round(o.z / S + N / 2 - .5), 0, N - 1); return course.d[j * N + i] > 11 + o.r; }; w.rocks = (x, z, r) => base(x, z, r).filter(clear); w.red = made.red; return w; },
+  finish(w) { const { course } = made, base = w.rocks, clear = o => { const i = clamp(round(o.x / S + N / 2 - .5), 0, N - 1), j = clamp(round(o.z / S + N / 2 - .5), 0, N - 1); return course.d[j * N + i] > 17 + o.r; }; w.rocks = (x, z, r) => base(x, z, r).filter(clear); w.red = made.red; return w; },
   sources: [
     { label: 'Gravity 1.315 m/s2, worked out from mass and radius, and the orbits of Europa and Io: NASA Jovian satellite fact sheet', url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html' },
     { label: 'Size of Jupiter (it looks 12.2 degrees wide from here, 24 times our Moon) and sunlight of 50 W/m2, a 27th of ours: NASA Jupiter fact sheet', url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html' },
