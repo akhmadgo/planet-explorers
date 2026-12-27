@@ -28,7 +28,7 @@ const double = (q, c, h, f, g, p = 1.35) => { const a = abs(q); return a < c ? h
 // The two big ridges beside the valley, at true scale: crest to crest 230 and 170 m, 135 and 80 m high, about 900 and 660 m wide.
 const BIG = [{ v: 520, c: 115, h: 135, f: 330, g: 46, k: 1 }, { v: -430, c: 85, h: 80, f: 245, g: 30, k: 2 }];
 // Small double ridges across the valley: the jumps of the buggy race. u of the middle, height, half distance between crests, flank length, how much they are skewed.
-const JUMPS = [{ u: -420, h: 4.2, c: 10, f: 36, g: 1.6, k: .10 }, { u: -40, h: 5.4, c: 12, f: 42, g: 2.2, k: -.10 }, { u: 330, h: 6.2, c: 14, f: 46, g: 2.6, k: .06 }, { u: 700, h: 8, c: 17, f: 56, g: 3.2, k: 0 }];
+const JUMPS = [{ u: -420, h: 4.2, c: 10, f: 36, g: 1.6, k: .03 }, { u: -40, h: 5.4, c: 12, f: 42, g: 2.2, k: -.03 }, { u: 330, h: 6.2, c: 14, f: 46, g: 2.6, k: .02 }, { u: 700, h: 8, c: 17, f: 56, g: 3.2, k: 0 }];
 const CHAOS = { u: -40, v: 1150, r: 330 }, CRACK = { u: 120, v: -1010, w: 86, d: 46 };
 
 const HOPS = [{ s: .33, h: 2.9, l: 16 }, { s: .60, h: 3.3, l: 18 }];            // two low humps in the ice field, at shares of the lap
