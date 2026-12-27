@@ -20,6 +20,10 @@ If you own any of this material and something here is wrong, please open an issu
 - **Stars** in `js/travel.js`: [d3-celestial](https://github.com/ofrohn/d3-celestial), Copyright (c) 2015 Olaf Frohn, BSD 3-clause. The full licence text is in that file.
 - **Coastlines** in `js/travel.js`: [Natural Earth](https://www.naturalearthdata.com/), public domain.
 
+## Name and logo
+
+The wordmark in `brand/` is drawn with [Mona Sans](https://github.com/github/mona-sans), SIL Open Font License, turned into outlines. The mark is our own. Jupiter in the banner is the same NASA map as in the game (see `europa` above).
+
 ## Loaded from a CDN
 
 - [three.js](https://threejs.org) 0.180, MIT.
