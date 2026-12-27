@@ -9,7 +9,7 @@ const s = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split
   const beside = (p, id) => p.evaluate(id => { const E = __t.run.ex, r = E.bots.find(q => q.id === id); E.walker.reset(r.x + 1.7, r.z + 1.3, Math.atan2(1.7, 1.3)); __t.cams.state.snap = true; }, id);
   const want = process.argv.slice(2), list = [
     ['title', async p => { await p.waitForFunction(() => document.querySelector('.hero img') && document.querySelectorAll('.planets .globe > *').length > 5); await p.waitForTimeout(1500); }],
-    ['europa', p => race(p, 'europa-quad', 30)], ['moon-race', p => race(p, 'moon-buggy', 9)], ['drone-race', p => race(p, 'mars-rings', 12)],
+    ['europa', p => race(p, 'europa-buggy', 1)], ['moon-race', p => race(p, 'moon-buggy', 9)], ['drone-race', p => race(p, 'mars-rings', 12)],
     ['farm', async p => { await go(p, { world: 'mars' }); await beside(p, 'kettle'); await p.waitForTimeout(2600); }],
     ['titan', async p => { await go(p, { world: 'titan', site: 'titan-lamp', vehicle: 'buggy' }); await p.waitForTimeout(2500); }],
     ['jump', async p => { await go(p, { world: 'titan' }); await p.evaluate(() => { __t.trip({ from: 'titan', to: 'proxima', mode: 'jump' }); }); await p.waitForFunction(() => !!__t.film?.f, null, { timeout: 30000 }); await p.evaluate(() => __t.film.f.seek(24)); await p.waitForTimeout(700); }],

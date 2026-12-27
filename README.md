@@ -17,7 +17,7 @@ Looking for car racing? That is a game of its own now: [Fast Racing](https://git
 
 | | |
 |---|---|
-| ![Buggies racing on the Moon](docs/moon-race.jpg) <br> Racing at the Apollo 17 landing site | ![A quad bike on orange-stained ice with Jupiter in the sky](docs/europa.jpg) <br> Ice ridges on Europa, under Jupiter |
+| ![Buggies racing on the Moon](docs/moon-race.jpg) <br> Racing at the Apollo 17 landing site | ![Buggies on the starting grid on ice, with Jupiter in the sky](docs/europa.jpg) <br> The start between two ice ridges on Europa |
 | ![A drone race with the controller in hand](docs/drone-race.jpg) <br> Flying a drone in thin Mars air | ![A robot waving in a greenhouse](docs/farm.jpg) <br> The Mars farm |
 | ![A tour group in the factory](docs/factory.jpg) <br> The robot factory tour | ![A lander taking off from the Moon](docs/launch.jpg) <br> A launch from the Moon |
 | ![A buggy on Titan](docs/titan.jpg) <br> Titan | ![A ship in front of a wormhole](docs/jump.jpg) <br> The jump to Proxima (fiction) |
