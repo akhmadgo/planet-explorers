@@ -104,12 +104,17 @@ function knocks(r, was) {                                      // sounds, shakes
     else if (v.state !== 'crashed') c.down = false; }
   const hit = r.me.v.impact || 0; if (!G.crashFeel?.(r.me.v, audio, cams) && hit > was + 1.5) { audio.hit(Math.min(1, hit / 8)); cams.bump(Math.min(.15, hit * .015)); }
 }
-const keep = c => { const v = c.v, p = c.was ||= { q: [0, 0, 0, 1] }; p.x = v.x; p.y = v.y; p.z = v.z; p.yaw = v.yaw; if (v.q) for (let i = 0; i < 4; i++) p.q[i] = v.q[i]; };
-// Draws every vehicle where it was at this exact moment, between two physics steps, then puts the true state back.
+const keep = c => { const v = c.v, p = c.was ||= { q: [0, 0, 0, 1] }; p.x = v.x; p.y = v.y; p.z = v.z; p.yaw = v.yaw; p.vx = v.vx; p.vy = v.vy; p.vz = v.vz; if (v.q) for (let i = 0; i < 4; i++) p.q[i] = v.q[i]; };
+// Draws every vehicle where it is at this exact moment, then puts the true state back. The moment lies up to one physics step after the newest one, so the
+// movement of that step goes on for as long: drawing between the last two steps instead showed everything 8 ms late. After a knock the new speed counts.
+G.ahead = (v, p, k, dt) => {
+  const o = { x: v.x, y: v.y, z: v.z, yaw: v.yaw, q: v.q }; if (!o.q) delete o.q; if (!p || Math.hypot(v.x - p.x, v.y - p.y, v.z - p.z) > 2) return o;
+  const hit = Math.hypot(v.vx - p.vx, v.vy - p.vy, v.vz - p.vz) > 1; v.x += hit ? v.vx * dt * k : (o.x - p.x) * k; v.y += hit ? v.vy * dt * k : (o.y - p.y) * k; v.z += hit ? v.vz * dt * k : (o.z - p.z) * k; if (v.kind === 'walker') { if (v.grounded && Math.abs(o.y - p.y) > .02) v.y = o.y; return o; }      // the mouse turns a walker at once, and a stair lifts one in a small jump: neither goes on
+  v.yaw += Math.atan2(Math.sin(o.yaw - p.yaw), Math.cos(o.yaw - p.yaw)) * k;
+  if (o.q) { const d = o.q.reduce((n, a, i) => n + a * p.q[i], 0) < 0 ? -1 : 1, q = o.q.map((a, i) => a + (a - p.q[i] * d) * k), l = Math.hypot(...q) || 1; v.q = q.map(a => a / l); } return o;
+};
 function blended(draw) {
-  const k = Math.min(1, acc / STEP), real = run.cast.map(({ v, was: p }) => { const o = { x: v.x, y: v.y, z: v.z, yaw: v.yaw, q: v.q }; if (!o.q) delete o.q; if (!p || Math.hypot(v.x - p.x, v.y - p.y, v.z - p.z) > 2) return o;
-    v.x = p.x + (o.x - p.x) * k; v.y = p.y + (o.y - p.y) * k; v.z = p.z + (o.z - p.z) * k; v.yaw = p.yaw + Math.atan2(Math.sin(o.yaw - p.yaw), Math.cos(o.yaw - p.yaw)) * k;
-    if (!o.q) { delete o.q; return o; } const d = o.q.reduce((n, a, i) => n + a * p.q[i], 0) < 0 ? -1 : 1, q = o.q.map((a, i) => p.q[i] * d * (1 - k) + a * k), l = Math.hypot(...q) || 1; v.q = q.map(a => a / l); return o; });
+  const k = Math.min(1, acc / STEP), real = run.cast.map(({ v, was }) => G.ahead(v, was, k, STEP));
   try { draw(); } finally { run?.cast.forEach((c, i) => Object.assign(c.v, real[i])); }
 }
 const focus = { x: 0, y: 0, z: 0 };
