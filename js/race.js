@@ -394,7 +394,7 @@ G.makeEvent = (def, opts = {}) => {
   }
 
   function gridSpot(q) {
-    if (!c) { const p = def.points ? def.points[0] : def.start || [0, 0], e = def.points && def.points[1]; return [p[0], p[1], e ? Math.atan2(-(e[0] - p[0]), -(e[1] - p[1])) : def.yaw || 0]; }
+    if (!c) { const p = def.points?.length ? def.points[0] : def.start || [0, 0], e = def.points && def.points[1]; return [p[0], p[1], e ? Math.atan2(-(e[0] - p[0]), -(e[1] - p[1])) : def.yaw || 0]; }
     const row = drone ? 5 : def.vehicle === 'buggy' ? 7.5 : 5.5, solo = ev.units.length === 1, back = solo ? 6 : 4 + q * row * 0.62;
     const over = online && !c.closed ? Math.max(0, back - ev.gates[0].i * c.ds) : 0;     // a long grid starts before the first point of an open course
     const i = c.ix(ev.gates[0].i - Math.round(back / c.ds)), base = solo ? 0 : (q % 2 ? 1 : -1) * (drone ? 2.8 : 2.4);
