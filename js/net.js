@@ -10,7 +10,7 @@
 // Everything that arrives is untrusted: sizes, rates, types and ranges are checked first, and a guest can only speak for its own car.
 {
 globalThis.G ??= {};
-const VERSION = 3, MAX_PEOPLE = 6, MAX_CARS = 8, RATE = 1 / 30, PUBLIC = 'https://akhmadgo.github.io/planet-racers/';
+const VERSION = 3, MAX_PEOPLE = 6, MAX_CARS = 8, RATE = 1 / 30, PUBLIC = 'https://akhmadgo.github.io/planet-explorers/';
 const COLORS = ['#e6542c', '#2f7fd6', '#2fa36b', '#f0c23c', '#8a5bd0', '#36b5c4', '#d65fa0', '#e8e2d8'], BOT_COLORS = ['#7b8a99', '#9a6b3f', '#4f5d2f', '#5a3b52', '#b9a88f'];
 const { sqrt, abs, min, max, hypot, sin, cos, atan, atan2, exp, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const isNum = (v, a, b) => typeof v === 'number' && v >= a && v <= b, isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
@@ -30,7 +30,7 @@ const courseLength = d => { const p = d.points || []; let L = 0; for (let i = 1;
 
 // ---------- car states: 70 bytes each, little endian ----------
 const HEAD = 3, SIZE = 70, MAGIC = 0x50;
-const F = { air: 1, crashed: 2, hand: 4, away: 8, done: 16 };
+const F = { air: 1, crashed: 2, hand: 4, away: 8, done: 16, free: 128 };      // free: passes through others for a moment, after R or when wedged
 const B8 = v => Math.round(clamp(v || 0, 0, 1) * 255), S8 = v => Math.round(clamp(v || 0, -1, 1) * 127), S16 = (v, k) => Math.round(clamp((v || 0) * k, -32767, 32767));
 function encode(race, list) {
   const n = min(list.length, MAX_CARS), b = new ArrayBuffer(HEAD + n * SIZE), d = new DataView(b); d.setUint8(0, MAGIC); d.setUint8(1, race & 255); d.setUint8(2, n);
@@ -53,7 +53,7 @@ const HP = v => { const h = v.health, s = h?.susp || []; return h ? [h.fwing, h.
 function readCar(u, t, away) {                             // the state of a car that this computer drives
   const v = u.vehicle, w = v.wheels, V = v.V, was = u.net ||= { tele: 0 }; if (was.x !== undefined && hypot(v.cx - was.x, v.cz - was.z) > 3 + v.speed * 0.5 || was.down && v.state !== 'crashed') was.tele++; was.x = v.cx; was.z = v.cz; was.down = v.state === 'crashed';
   return { id: u.id, t, p: [v.cx, v.cy, v.cz], q: [...v.q], v: [v.vx, v.vy, v.vz], o: [v.ox, v.oy, v.oz], steer: v.steer, gas: v.gas, brake: v.brake, lx: v.leanX, lz: v.leanZ, comp: w.map((q, i) => q.comp / V.travel[i >> 1]), om: w.map(q => q.omega),
-    flags: (v.airborne ? F.air : 0) | (v.state === 'crashed' ? F.crashed : 0) | (v.hand ? F.hand : 0) | (away ? F.away : 0) | (u.finished ? F.done : 0),
+    flags: (v.airborne ? F.air : 0) | (v.state === 'crashed' ? F.crashed : 0) | (v.hand ? F.hand : 0) | (away ? F.away : 0) | (u.finished ? F.done : 0) | (u.free > 0 ? F.free : 0),
     touch: w.reduce((n, q, i) => n | (q.contact ? 1 << i : 0), 0), slip: v.slip, damage: v.damage, energy: v.energy, health: HP(v), gear: clamp(v.gear | 0, -1, 8), passed: u.passed, tele: was.tele };
 }
 
@@ -125,7 +125,7 @@ class Race {
     for (const g of m.grid) if (!this.mine(g)) this.tracks.set(g.id, new Track()); }
   mine(g) { return g.id === this.sess.id || g.driver && this.sess.role === 'host'; }
   players() { return this.grid.map(g => ({ id: g.id, name: g.name, color: g.color, driver: g.driver, skill: g.skill, control: g.id === this.sess.id ? 'me' : g.driver && this.sess.role === 'host' ? 'ai' : 'remote' })); }
-  place = (u, dt) => { const k = this.tracks.get(u.id); if (!k) return; const s = k.newest; k.place(u.vehicle, this.t, dt); if (s) { u.away = !!(s.flags & F.away) || k.quiet(this.t); if (!u.finished) this.ev.setPassed(u, s.passed); } };
+  place = (u, dt) => { const k = this.tracks.get(u.id); if (!k) return; const s = k.newest; k.place(u.vehicle, this.t, dt); if (s) { u.free = s.flags & F.free ? 1 : 0; u.away = !!(s.flags & F.away) || k.quiet(this.t); if (!u.finished) this.ev.setPassed(u, s.passed); } };
   left() { const T = this.table?.filter(r => r.st === 'done' && r.id < 100).map(r => r.ms / 1000); return T?.length && !this.final && this.at != null ? max(0, WAIT - (this.t - min(...T))) : null; }      // seconds before the race is closed for those still driving
   bind(ev) { this.ev = ev; this.apply(); this.promote(); }
   promote() { if (this.sess.role !== 'host') return; for (const g of this.grid) if (g.driver) { this.ev?.adopt(g.id); this.lent.delete(g.id); this.tracks.delete(g.id); } }      // this computer became the host: the computer rivals are ours now
@@ -323,7 +323,7 @@ G.makeSeat = ({ me, now, random, on = nothing, wire = null, link = null }) => {
 };
 
 // ---------- transport: PeerJS, loaded only when somebody opens a room ----------
-const LIB = { src: 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', integrity: 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu' }, PRE = 'planet-racers-';
+const LIB = { src: 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', integrity: 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu' }, PRE = 'planet-racers-';      // the game's first name: only the introduction service sees it
 const bad = why => Object.assign(Error(why), { why });
 let libJob = null; const loadLib = () => globalThis.Peer ? Promise.resolve() : libJob ||= new Promise((ok, no) => { const s = document.createElement('script'); Object.assign(s, LIB, { crossOrigin: 'anonymous', onload: ok, onerror: () => { libJob = null; s.remove(); no(bad('service')); } }); document.head.append(s); });
 const framed = () => { try { return self.origin === 'null' || window.top !== window || !/^https?:$/.test(location.protocol); } catch { return true; } };

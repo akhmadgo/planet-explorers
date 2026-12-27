@@ -579,7 +579,7 @@ G.makeMineView = (mine, world, scene) => {
 
     let time = 0; const mat = new T.Matrix4(), hotC = new T.Color(K.melt), cold = new T.Color(0x2a1a12);
     scene.add(root);
-    return { root, bots, pit, update(dt, focus, camera) {
+    return { root, bots, pit, show(on) { if (on === root.visible) return; root.visible = on; const h = mine.hole, e = .04; world.setHole?.(on ? { x0: h.x0 + e, z0: h.z0 + e, x1: h.x1 - e, z1: h.z1 - e } : null); }, update(dt, focus, camera) {
       time += dt; since += dt; dt = min(dt, .1); if (mine.rev !== rev && since > .15 && mine.dirty) { refresh(...mine.dirty); mine.dirty = null; rev = mine.rev; since = 0; }
       for (const r of mine.crew) if (!bots.has(r.id)) bots.set(r.id, bot(r)); for (const [id, B] of bots) { const r = mine.robot(id); if (!r) { root.remove(B.g); bots.delete(id); continue; } B.r = r;
         const far = hypot(r.x - B.x, r.z - B.z) > 4, f = far ? 1 : 1 - exp(-dt * 14), sl = far ? 1 : 1 - exp(-dt * 7); B.x += (r.x - B.x) * f; B.z += (r.z - B.z) * f; B.y += (r.y - B.y) * f; B.yaw += wrap(r.yaw - B.yaw) * f; B.pitch += ((r.pitch || 0) - B.pitch) * sl; B.roll += ((r.roll || 0) - B.roll) * sl;
@@ -592,12 +592,13 @@ G.makeMineView = (mine, world, scene) => {
       const heat = mine.plantOn ? 1 : 0; B0 += (heat - B0) * min(1, dt * .8); slot.color.copy(cold).lerp(hotC, B0).multiplyScalar(1 + B0 * (.9 + .25 * sin(time * 7) * sin(time * 3.1)));
       belts.forEach((b, q) => { if (mine.plantOn) b.s = (b.s + dt * .7) % 1e6; b.fill = (b.fill ?? 0) + ((mine.plantOn ? 1 : 0) - (b.fill ?? 0)) * min(1, dt * .5); for (let i = 0; i < b.n; i++) { const z = (i * b.l / b.n + b.s) % b.l, h = Math.sin(i * 91.7) * .5; const s = i / b.n < b.fill + .02 ? .7 + abs(h) : .001; mat.makeRotationY(i); mat.scale(new T.Vector3(s, s * .7, s)); mat.setPosition(h * b.w * .7, .07, z); b.im.setMatrixAt(i, mat); } b.im.instanceMatrix.needsUpdate = true; });
       const hop = mine.stock.ore / mine.hopperCap, bin = clamp(mine.bin / 600, 0, 1); for (const [n, o] of lamps) if (n === 'heap') { o.scale.setScalar(.45 + .62 * sqrt(hop)); o.position.y = .25 + hop * .75; o.visible = hop > .01; } else { o.scale.setScalar(.5 + .55 * bin); o.position.y = 1.75 + bin * .6; o.visible = bin > .01; }
-      for (const b of blink) b.visible = time % 2 < .25; ringB.visible = !mine.scanned.b; if (time - boardT > 1.5) { boardT = time; board(); } if (camera) dm.uniforms.h.value = innerHeight * .5 * camera.projectionMatrix.elements[5] * (devicePixelRatio > 1.5 ? 1.5 : 1); grains(dt); },
+      for (const b of blink) b.visible = time % 2 < .25; ringB.visible = !mine.scanned.b; if (time - boardT > 1.5) { boardT = time; board(); } if (camera) dm.uniforms.h.value = innerHeight * .5 * camera.projectionMatrix.elements[5] * (devicePixelRatio > 1.5 ? 1.5 : 1) * (G.dots?.k ?? 1); grains(dt); },
       dispose() { scene.remove(root); if (world.setHole) world.setHole(null); for (const o of junk) o.dispose(); for (const B of bots.values()) B.lamp.material.dispose(); root.traverse(o => o.isInstancedMesh && o.dispose()); } };
   };
-  let B0 = 0;
-  const V = { get root() { return live?.root; }, get built() { return !!live; }, get parts() { return live; }, get triangles() { let n = 0; live?.root.traverse(o => { if (o.isMesh && o.material.colorWrite) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.count ?? 1); }); return n; },
-    update(dt, focus, camera) { const d = hypot(focus.x - mine.x, focus.z - mine.z); if (!live && d < 500) live = build(); else if (live && d > 620) V.dispose(); live?.update(dt, focus, camera); }, dispose() { live?.dispose(); live = null; } };
+  let B0 = 0, kept = false;
+  const V = { ready() { kept = true; live ||= build(); },              // built once behind the loading screen, then only shown and hidden
+    get root() { return live?.root; }, get built() { return !!live; }, get parts() { return live; }, get triangles() { let n = 0; live?.root.traverse(o => { if (o.isMesh && o.material.colorWrite) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.count ?? 1); }); return n; },
+    update(dt, focus, camera) { const d = hypot(focus.x - mine.x, focus.z - mine.z); if (!live && d < 500) live = build(); else if (live && d > 620 && !kept) V.dispose(); if (kept) live.show(d < (live.root.visible ? 620 : 500)); if (live?.root.visible) live.update(dt, focus, camera); }, dispose() { live?.dispose(); live = null; } };
   return V;
 };
 }

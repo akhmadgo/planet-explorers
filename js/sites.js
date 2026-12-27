@@ -248,7 +248,7 @@ G.sitesData = (world, data) => {
     for (const o of FL.doors || []) { const w = W(o.x, o.z); doors.push({ id: id + '.' + o.id, site: id, kind: o.kind, x: w[0], z: w[1], y, yaw: fs.yaw + (o.yaw || 0) }); } }
   const CELL = 8, grid = new Map(), key = (i, j) => i * 4096 + j; let rMax = 0;
   for (const o of solids) { const k = key(fl(o.x / CELL), fl(o.z / CELL)); rMax = max(rMax, o.r); grid.has(k) ? grid.get(k).push(o) : grid.set(k, [o]); }
-  const near = (x, z, r) => { const out = [], R = r + rMax; for (let i = fl((x - R) / CELL); i <= fl((x + R) / CELL); i++) for (let j = fl((z - R) / CELL); j <= fl((z + R) / CELL); j++) for (const o of grid.get(key(i, j)) || []) if (hypot(o.x - x, o.z - z) < r + o.r) out.push(o); return out; };
+  const near = (x, z, r) => { const out = [], R = r + rMax; for (let i = fl((x - R) / CELL); i <= fl((x + R) / CELL); i++) for (let j = fl((z - R) / CELL); j <= fl((z + R) / CELL); j++) { const l = grid.get(key(i, j)); if (l) for (let q = 0; q < l.length; q++) { const o = l[q], a = o.x - x, b = o.z - z, s = r + o.r; if (a * a + b * b < s * s * 1.001 && hypot(a, b) < s) out.push(o); } } return out; };      // squares first: hypot() is slow
   const inRect = (o, x, z, m = 0) => { const q = local(o, x, z); return abs(q[0]) <= o.hw + m && abs(q[1]) <= o.hl + m; };
   // doors that can be shut: extra solids while shut. gate('mars-farm.door', true)
   const gates = { 'mars-farm.door': (s => s ? [-.75, -.45, -.15, .15, .45, .75].map(u => { const w = G.siteToWorld(s, 13 + u, 13.1); return { x: w[0], z: w[1], r: .17 }; }) : [])(sites.find(q => q.id === 'mars-farm')) }, shut = new Set();
@@ -553,7 +553,7 @@ function farShape(s, sd, mats) {                             // simple outline o
 // set(name, value) works before a site is built and is cheap: 'titan-lamp.lamp' bool, 'titan-lamp.raised' bool, 'moon-crate.buried' 0..1, 'mars-solar.panels' 0..1 clean, 'mars-farm.crop' 0..1 green,
 // 'mars-farm.door' 'open'|'shut' (shut also blocks the way), 'mars-farm.leak' 0..1 (back to 0 leaves a patch), 'mars-base.power' 0..1, 'proxima-relay.relay' 0..1.
 G.makeSites = (world, data, scene) => {
-  T = G.THREE; const sd = G.sitesData(world, data), mats = materials(LOOK[world] || LOOK.mars), t = textures(), live = new Map(), far = new Map(), state = {}; let time = 0, job = null, first = true, dead = false;
+  T = G.THREE; const sd = G.sitesData(world, data), mats = materials(LOOK[world] || LOOK.mars), t = textures(), live = new Map(), far = new Map(), state = {}; let time = 0, job = null, first = true, dead = false, kept = false;
   mats.crop = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }); mats.pad = new T.MeshStandardMaterial({ vertexColors: true, map: t.soil, bumpMap: t.soil, bumpScale: 2, roughness: 1, transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, depthWrite: false }); mats.slab = mats.pad.clone(); mats.slab.map = t.panel; mats.slab.bumpMap = t.bump; mats.slab.roughness = .9;
   const apply = (id, o) => { for (const k in state) { const [a, b] = k.split('.'); if (a === id && o.hooks[b]) { o.hooks[b](state[k]); } } o.settle(); };
   const done = (s, o) => { live.set(s.id, o); scene.add(o.g); apply(s.id, o); const f = far.get(s.id); if (f) f.g.visible = false; };
@@ -561,7 +561,10 @@ G.makeSites = (world, data, scene) => {
   // ships change their own detail with distance, so they are always there. ships['moon-ship'] is the object from G.makeShip.
   const ships = {}; if (G.makeShip) for (const s of sd.sites) for (const p of G.SITE_PARTS[s.id] || []) if (p.k === 'ship' && p.id) { const o = ships[s.id] = G.makeShip(p.id, { landed: true }), w = G.siteToWorld(s, p.x, p.z); o.root.position.set(w[0], sd.ground(...w), w[1]); o.root.rotation.y = s.yaw; scene.add(o.root); }
   return { data: sd, live, ships, set(k, v) { state[k] = v; if (k === 'mars-farm.door') sd.gate(k, v === 'shut'); if (k === 'titan-lamp.lamp' || k === 'proxima-relay.relay') { const m = far.get(k.split('.')[0])?.g.lit; if (m) m.visible = +v > .2; } const [a, b] = k.split('.'); live.get(a)?.hooks[b]?.(v); }, get stats() { return { built: [...live.keys()], tris: [...live.values()].map(o => o.tris) }; },
+    // builds every site now, behind the loading screen. After that they are only shown and hidden, so nothing is built while you walk or drive
+    ready() { kept = true; for (const s of sd.sites) if (!live.has(s.id)) { const it = buildSite(s, data, sd, world, mats); let r; do r = it.next(); while (!r.done); done(s, r.value); } },
     update(dt, focus, camera, others = []) { if (dead || !focus) return; time += dt; const who = [focus, ...others], D = s => hypot(focus.x - s.x, focus.z - s.z) - s.r;
+      if (kept) { for (const s of sd.sites) { const o = live.get(s.id), on = D(s) < (o.on ? 700 : 600); if (on !== o.on) { o.on = o.g.visible = on; const f = far.get(s.id); if (f) f.g.visible = !on; } if (on) o.update(dt, time, who); } for (const id in ships) ships[id].update(dt, {}); return; }
       for (const s of sd.sites) { const d = D(s), o = live.get(s.id); if (o && d > 700) { o.dispose(); live.delete(s.id); const f = far.get(s.id); if (f) f.g.visible = true; } }
       if (!job) { const s = sd.sites.filter(q => !live.has(q.id) && D(q) < 600).sort((a, b) => D(a) - D(b))[0]; if (s) job = { s, it: buildSite(s, data, sd, world, mats) }; }
       if (job) { const t0 = performance.now(); let r; do { r = job.it.next(); } while (!r.done && (first && D(job.s) < 150 || performance.now() - t0 < 4)); if (r.done) { done(job.s, r.value); job = null; if (first && !sd.sites.some(q => !live.has(q.id) && D(q) < 150)) first = false; } } else first = false;

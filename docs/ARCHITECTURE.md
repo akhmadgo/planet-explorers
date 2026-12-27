@@ -17,6 +17,7 @@ Game logic does not touch the page or three.js, so it also runs in Node. That is
 | File | What it does |
 |---|---|
 | `main.js` | Owns the loop: loads a world, steps physics, draws, passes results to the menus |
+| `pace.js` | Keeps the picture smooth: how many dots are drawn, less work on a busy computer, everything made ready behind the loading screen |
 | `explore.js` | Walking, getting on and off vehicles, crashes and repairs, and running a mission in a world |
 | `util.js` | Seeded random numbers and small helpers |
 | `worlds.js` | Settings and sources for each world. Reads heights and returns ground, slope, surface and rocks |
@@ -41,9 +42,20 @@ Game logic does not touch the page or three.js, so it also runs in Node. That is
 
 1. `main.js` adds the time since the last frame to a counter.
 2. It takes as many 1/120 s physics steps as fit.
-3. It draws a blend of the last two steps, so motion is smooth on any screen.
+3. It draws every vehicle where it is at this exact moment: the newest step plus the part of a step that has passed since (`G.ahead`). Motion is smooth on any screen and nothing is shown late.
 
 Races step every vehicle, then `race.js`. Exploring calls `ex.step(dt, input)` and `ex.frame(dt, camera)` on the object from `G.makeExplore`. That object adds buildings and mines to the world's ground and rocks, and puts everything back in `dispose()`.
+
+## Keeping it smooth
+
+A picture has 16 ms. Aim for 10 ms on the graphics chip and 5 ms of script on a new laptop, so that a busy or older one still keeps up.
+
+- **Nothing new while playing.** Buildings, the mine, the factory, people and robots are made when a place loads (`ready()` in `sites.js`, `mining.js` and `factory.js`) and are then only shown and hidden. `G.warm` draws all hidden things once behind the loading screen. A light that comes, goes or is hidden makes three.js build all shaders again; leave it in the scene and change its brightness.
+- **Every picture goes through `paint` in `main.js`**: races, walking, drones and the space travel film. What lies on top (the drone's controller) is drawn in its `over` function.
+- **Draw order:** things first (`renderOrder` 0), the near ground at 7, the far ground at 8, the sky at 9 and above, on the far plane.
+- **Size:** `pace.js` alone decides it. Read `G.dots`, not the size of the canvas, and never call `setPixelRatio`. Points multiply their size by `G.dots.k`.
+- **In code that runs every picture:** no new arrays, vectors or closures, no `getComputedStyle` (use `G.inks()`), no canvas drawing that could be done less often.
+- `G.thrift` is 1 or 2 when the script is too slow. Drawing may then do less. Game logic must never read it.
 
 ## Saved progress
 

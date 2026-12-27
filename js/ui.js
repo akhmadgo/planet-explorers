@@ -184,8 +184,9 @@ G.readInput = kind => {
     return { fwd: clamp(go('fwd', o.fwd, 7, 12) + tch.r[1] - X(3), -1, 1), right: clamp(go('right', o.right, 7, 12) + tch.r[0] + X(2), -1, 1), up: clamp(go('up', o.up, 7, 12) + tch.l[1] - X(1), -1, 1), turn: clamp(go('turn', o.turn, 5, 10) + tch.l[0] + X(0), -1, 1), manual, recover: rec };
   }
   const st = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
+  // A key turns the wheel quickly for the first third, so that the vehicle answers at once, and then slowly, so that a tap stays small.
   return { gas: clamp(go('gas', k('KeyW', 'ArrowUp'), 5, 9) + tch.gas + B(7), 0, 1), brake: clamp(go('brake', k('KeyS', 'ArrowDown'), 6, 12) + tch.brake + B(6), 0, 1),
-    steer: clamp(go('steer', st, 3.2, 6) + tch.steer + X(0), -1, 1), handbrake: !!(keys.Space || tch.hb || B(0) > .5), lean: clamp(go('lean', k('KeyE') - k('KeyQ'), 4, 6) - X(3), -1, 1), recover: rec };
+    steer: clamp(go('steer', st, Math.abs(axes.steer) < .35 ? 8 : 3.2, 6) + tch.steer + X(0), -1, 1), handbrake: !!(keys.Space || tch.hb || B(0) > .5), lean: clamp(go('lean', k('KeyE') - k('KeyQ'), 4, 6) - X(3), -1, 1), recover: rec };
 };
 G.readInput.clear = () => { dropKeys(); flip1 = false; for (const a in axes) axes[a] = 0; };
 
@@ -213,17 +214,17 @@ G.makeUI = root => {
   const S = {
     title() {
       const n = nextUp(), pts = points(), save = pts > 0;
-      const first = byId('mars-first'), d = save && n ? n : first || n, race = d && !isRoam(d);
+      const go = places().includes('mars') ? 'mars' : places()[0];
       return { cls: 'title', h: `<header class="top"><div class="r"><claude-share></claude-share><button data-a="nav:garage">Vehicles</button><button data-a="nav:sources">Real numbers</button><button data-a="nav:settings">Settings</button></div></header>
-      <div class="copy"><h1 tabindex="-1">Planet racers</h1><p>Race, fly and walk on other worlds. Each one has its own gravity and air.</p>
-      <div class="begin"><button class="way start" data-f data-a="${race ? `brief:${esc(d.id)}` : 'nav:worlds'}"><b>${save ? 'Carry on' : 'Start on ' + esc(wname(d?.world || 'mars'))}</b><span>${race ? `${save ? `Next: ${esc(d.name)}, ${esc(wname(d.world))}. You have ${pts} medal points.` : `${esc(d.name)}: ${esc(d.brief)}`}` : 'Choose a planet.'}</span></button>
-      <div class="planets" role="group" aria-label="Planets">${[...new Set([...IDS, ...places()])].map(i => `<button data-a="${eventsOf(i).length ? 'world' : 'visit'}:${i}" id="go-${i}"><span class="globe" data-g="${i}"></span><b>${esc(wname(i))}</b></button>`).join('')}</div></div>
-      <div class="ways">${G.Net ? '<button class="way" data-a="nhost"><b>Race friends</b><span>Send a link and race each other live, up to six people.</span></button>' : ''}${story() ? `<button class="way" data-a="nav:story"><b>Story</b><span>${nextM() ? `Next: ${esc(nextM().title)}, ${esc(wname(nextM().world))}.` : 'Every mission is done.'} You are the engineer of a small crew.</span></button>` : ''}${places().length ? '<button class="way" data-a="nav:explore"><b>Explore</b><span>Walk, drive or fly anywhere. No clock.</span></button>' : ''}</div>
+      <div class="copy"><h1 tabindex="-1">Planet Explorers</h1><p>Walk, drive and fly on other worlds. Each one has its own gravity and air.</p>
+      <div class="begin"><button class="way start" data-f data-a="${go ? `visit:${go}` : 'nav:worlds'}"><b>${go ? 'Explore ' + esc(wname(go)) : 'Choose a planet'}</b><span>Start at a base and go anywhere, on foot, on wheels or in the air. No clock.</span></button>
+      <div class="planets" role="group" aria-label="Planets">${[...new Set([...IDS, ...places()])].map(i => `<button data-a="${places().includes(i) ? 'visit' : 'world'}:${i}" id="go-${i}"><span class="globe" data-g="${i}"></span><b>${esc(wname(i))}</b></button>`).join('')}</div></div>
+      <div class="ways">${story() ? `<button class="way" data-a="nav:story"><b>Story</b><span>${nextM() ? `Next: ${esc(nextM().title)}, ${esc(wname(nextM().world))}.` : 'Every mission is done.'} You are the engineer of a small crew.</span></button>` : ''}<button class="way" data-a="nav:worlds"><b>Races</b><span>${save && n ? `Next: ${esc(n.name)}, ${esc(wname(n.world))}. You have ${pts} medal points.` : 'Races, jumps and landings against rivals or the clock.'}</span></button>${G.Net ? '<button class="way" data-a="nhost"><b>Race friends</b><span>Send a link and race each other live, up to six people.</span></button>' : ''}</div>
       <p class="how">${html.classList.contains('touch') ? 'You drive with on-screen buttons. Each one is explained before you start.' : `<span>Menus work with the mouse, or with ${kb('↑')} ${kb('↓')} ${kb('←')} ${kb('→')} and ${kb('Enter')}</span>`}<span>Car racing? <a href="${FAST}" target="_blank" rel="noopener">Play Fast Racing</a></span></p></div><div class="hero"></div>`,
         after() { globes(() => 1); const h = scr.querySelector('.hero'); let n = 0; const f = () => { if (h.isConnected && !render3('buggy', h, 'car') && n++ < 60) setTimeout(f, 400); }; f(); } };
     },
     moved() {                                                   // an old link to the car races that used to be here
-      return { cls: 'sheet neterr', h: `<div class="body"><h1 tabindex="-1">The car races have moved</h1><p class="goal">They are now a game of their own, called Fast Racing. Here you race on other worlds, and your medals on them are still saved.</p><div class="acts"><a class="btn" data-f href="${FAST}" target="_blank" rel="noopener">Play Fast Racing</a><button data-a="nav:title">Stay on the planets</button></div></div>` };
+      return { cls: 'sheet neterr', h: `<div class="body"><h1 tabindex="-1">The car races have moved</h1><p class="goal">They are now a game of their own, called Fast Racing. Here you explore other worlds, and your medals on them are still saved.</p><div class="acts"><a class="btn" data-f href="${FAST}" target="_blank" rel="noopener">Play Fast Racing</a><button data-a="nav:title">Stay on the planets</button></div></div>` };
     },
     worlds(p) {
       picked = p.world || picked; const w = world(picked), t = WORDS[picked] || {}, g = num(w.g) / 9.81, r = num(w.rho) / 1.225;
@@ -400,7 +401,7 @@ G.makeUI = root => {
   const fbot = () => { const f = props.factory; return props.tab === 'hold' ? f.puzzles[props.robot] : f.robot(props.robot); };
   function click2(k, v, x, a) {
     const re = o => { const y = scr.scrollTop; show(cur, Object.assign(props, o)); scr.scrollTop = y; return true; };
-    if (k === 'mission') { nav('mission', { id: v }); return true; } if (k === 'mlocked') { const m = miss(v), q = (m.needs || []).map(miss).find(q => q && !story().done(q.id)); toast(`${m.title} opens after ${q ? q.title : 'the missions above it'}.`); return true; }
+    if (k === 'mission') { emit('pickEvent', { id: v, def: miss(v) }); nav('mission', { id: v }); return true; } if (k === 'mlocked') { const m = miss(v), q = (m.needs || []).map(miss).find(q => q && !story().done(q.id)); toast(`${m.title} opens after ${q ? q.title : 'the missions above it'}.`); return true; }
     if (k === 'gomission') { goM(v === 'new'); return true; } if (k === 'nextm') { props = { def: props.next }; goM(); return true; }
     if (k === 'retry') { play({}); emit('retry'); return true; } if (k === 'leave') { list(); return true; }
     if (k === 'xw') return re({ world: v, site: null }); if (k === 'xs') { re({ site: v }); if (innerWidth > 900) $('#xgo').focus(); return true; } if (k === 'xh') return re({ how: v }); if (k === 'xkeys') { nav('keys', { kind: props.how === 'walk' ? 'walker' : props.how }); return true; }
@@ -549,7 +550,7 @@ G.makeUI = root => {
       const F = auto ? { name: a.title || 'About this', facts: [a] } : siteNow || { name: a.title || 'About this', facts: [a] }, nt = !auto && s.notes?.length ? s.notes : null; Hm(E.card, `<h2>${esc(F.title || F.name)}</h2>${F.blurb ? `<p>${esc(F.blurb)}</p>` : ''}<ul class="facts2">${(F.facts || []).map(fact).join('')}</ul>${nt ? `${siteNow.blurb || siteNow.facts ? '<h3>What you found out</h3>' : ''}<ul class="dots">${nt.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}<button data-a="closecard">Close ${kb('I', 1)}</button>`);
     }
     function map(s, p, head, obj) {
-      if (!mw) return; const R = mw / 2, sc = R / (kind === 'walker' ? 70 : clamp(150 + Math.abs(num(p.speed)) * 7, 150, 460)), st = getComputedStyle(html), ink = st.getPropertyValue('--ink'), hot = st.getPropertyValue('--hot'), gr = st.getPropertyValue('--ground'), c = Math.cos(head), sn = Math.sin(head), P = (x, z) => { const dx = x - p.x, d = z - p.z; return [R + (dx * c - d * sn) * sc, R + (dx * sn + d * c) * sc]; }, dot = (o, r, f, al = 1) => { const [x, y] = P(o.x, o.z); if (x < -9 || y < -9 || x > mw + 9 || y > mw + 9) return; ctx.globalAlpha = al; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = f; ctx.fill(); ctx.globalAlpha = 1; };
+      if (!mw) return; const R = mw / 2, sc = R / (kind === 'walker' ? 70 : clamp(150 + Math.abs(num(p.speed)) * 7, 150, 460)), { ink, hot, gr } = G.inks(), c = Math.cos(head), sn = Math.sin(head), P = (x, z) => { const dx = x - p.x, d = z - p.z; return [R + (dx * c - d * sn) * sc, R + (dx * sn + d * c) * sc]; }, dot = (o, r, f, al = 1) => { const [x, y] = P(o.x, o.z); if (x < -9 || y < -9 || x > mw + 9 || y > mw + 9) return; ctx.globalAlpha = al; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = f; ctx.fill(); ctx.globalAlpha = 1; };
       ctx.clearRect(0, 0, mw, mw); ctx.save(); ctx.beginPath(); ctx.arc(R, R, R, 0, 7); ctx.clip();
       for (const q of s.sites || sites(p0.world)) { const [x, y] = P(q.x, q.z); ctx.globalAlpha = .16; ctx.beginPath(); ctx.arc(x, y, Math.max(5, num(q.r, 25) * sc), 0, 7); ctx.fillStyle = ink; ctx.fill(); ctx.globalAlpha = 1; } for (const q of s.spots || []) dot(q, 2.4, ink, .75); for (const q of s.vehicles || []) { const [x, y] = P(q.x, q.z); ctx.fillStyle = '#e6542c'; ctx.fillRect(x - 4.5, y - 4.5, 9, 9); } for (const q of s.robots || []) dot(q, 4.5, '#d9dee3');
       if (obj && Number.isFinite(obj.x)) { let [x, y] = P(obj.x, obj.z); const dx = x - R, dy = y - R, l = Math.hypot(dx, dy), m = R - 11; if (l > m) { x = R + dx / l * m; y = R + dy / l * m; } ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = hot; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = gr; ctx.stroke(); }
@@ -603,7 +604,7 @@ G.makeUI = root => {
     requestAnimationFrame(() => { size(); hints(); }); hints(); tools();
 
     function map(ev, p, head) {
-      if (!mw) return; const R = mw / 2, sc = R / clamp(150 + Math.abs(num(p.speed)) * 7, 150, 460), st = getComputedStyle(html), ink = st.getPropertyValue('--ink'), hot = st.getPropertyValue('--hot'), gr = st.getPropertyValue('--ground'), c = Math.cos(head), s = Math.sin(head);
+      if (!mw) return; const R = mw / 2, sc = R / clamp(150 + Math.abs(num(p.speed)) * 7, 150, 460), { ink, hot, gr } = G.inks(), c = Math.cos(head), s = Math.sin(head);
       const P = (x, z) => { const dx = x - p.x, dz = z - p.z; return [R + (dx * c - dz * s) * sc, R + (dx * s + dz * c) * sc]; };
       ctx.clearRect(0, 0, mw, mw); ctx.save(); ctx.beginPath(); ctx.arc(R, R, R, 0, 7); ctx.clip(); const L = ev.line || [];
       if (L.length > 1) { ctx.beginPath(); L.forEach((a, i) => { const [x, y] = P(a[0] ?? a.x, a[1] ?? a.z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (num(ev.def?.laps, 1) > 1 || ev.def?.closed) ctx.closePath(); ctx.lineJoin = 'round'; ctx.strokeStyle = ink; ctx.globalAlpha = .5; ctx.lineWidth = 5; ctx.stroke(); ctx.globalAlpha = 1; }

@@ -1,6 +1,6 @@
 // Runs every test that needs no browser, three at a time. npm test
 const { spawn } = require('child_process'), path = require('path'), root = path.join(__dirname, '..');
-const list = ['worlds', 'vehicles', 'collide', 'walker', 'walker.crowd', 'race', 'net', 'net hosts', 'places', 'mining moon', 'mining mars', 'mining titan', 'works', 'travel', 'story', 'story.tour', 'crash', ...['mars', 'moon', 'earth', 'titan', 'proxima'].map(w => 'explore ' + w)]
+const list = ['pace', 'worlds', 'vehicles', 'collide', 'walker', 'walker.crowd', 'race', 'net', 'net hosts', 'places', 'mining moon', 'mining mars', 'mining titan', 'works', 'travel', 'story', 'story.tour', 'crash', ...['mars', 'moon', 'earth', 'titan', 'proxima'].map(w => 'explore ' + w)]
   .map(q => { const [n, ...a] = q.split(' '); return { name: q, args: [`tests/${n}${/crowd/.test(n) ? '' : '.test'}.cjs`, ...a] }; });
 let failed = 0;
 const run = t => new Promise(done => { const t0 = Date.now(), p = spawn(process.execPath, t.args, { cwd: root }); let out = ''; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);

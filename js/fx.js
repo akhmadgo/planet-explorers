@@ -14,7 +14,7 @@ G.makeFx = (scene, world) => {
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
     }` });
-  const cloud = new T.Points(geo, mat); cloud.frustumCulled = false; cloud.renderOrder = 5; const sz = new T.Vector2(); cloud.onBeforeRender = (r, s, c) => { r.getDrawingBufferSize(sz); mat.uniforms.px.value = sz.y * .5 * c.projectionMatrix.elements[5]; mat.uniformsNeedUpdate = true; }; scene.add(cloud);
+  const cloud = new T.Points(geo, mat); cloud.frustumCulled = false; cloud.renderOrder = 5; cloud.onBeforeRender = (r, s, c) => { mat.uniforms.px.value = G.dots.h * .5 * c.projectionMatrix.elements[5]; mat.uniformsNeedUpdate = true; }; scene.add(cloud);
   function put(x, y, z, vx, vy, vz, gr, s, a, l, gw = 0) { const i = at = (at + 1) % N; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz; age[i] = 0; life[i] = l; size[i] = s; grow[i] = gw; alpha[i] = a; grain[i] = gr; dat[i * 4 + 2] = gr; dat[i * 4 + 3] = random(); }
   // kinds: 0 dust in the air, 1 flying grain, 2 tyre smoke, 3 spark
   const puffLife = air ? 1.3 + 1.2 * min(1, .4 + thick) : 0;

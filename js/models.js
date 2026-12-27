@@ -142,7 +142,7 @@ function load() { if (lib) return lib; T = G.THREE; const I = .0254; lib = { qua
 
 function material(color) {
   const u = { uPaint: { value: new T.Color(color) }, uTail: { value: .5 }, uHead: { value: 1 }, uDirt: { value: 0 }, uDust: { value: new T.Color(0xa8764a) } }, m = new T.MeshStandardMaterial({ vertexColors: true }); m.userData.u = u;
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM;varying vec4 vM;varying vec3 vO,vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;vO=position;vU=normalize(mat3(modelMatrix)*normal);');
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM,aP;varying vec4 vM;varying vec3 vO,vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;vO=mix(aP.xyz,position,aP.w);vU=normalize(mat3(modelMatrix)*normal);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vM;varying vec3 vO,vU;uniform vec3 uPaint,uDust;uniform float uTail,uHead,uDirt;
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
@@ -203,7 +203,7 @@ G.makeModel = (kind, { color = 0xd9482b, rider = true, world = '', dust } = {}) 
       const y0 = m.lo ? K.piv[1] : K.piv[2], dx = abs(u.x) - K.hubIn - .02 - K.piv[0], dy = u.y + (m.lo ? -1 : 1) * (Q ? .065 : .1) - y0; M.position.set(m.k * K.piv[0], y0, u.z); M.rotation.set(0, m.k > 0 ? 0 : PI, atan2(dy, dx), 'YXZ'); M.scale.x = hypot(dx, dy) / K.arm; }
     for (const s of shock) { if (s.rear) { const y = (w[2].y + w[3].y) / 2; A1.set(0, .7, .28); B1.set(0, K.swing[0] + (y + .06 - K.swing[0]) * .62 + .03, K.swing[1] + .27); placeShock(s, .036); continue; }
       const u = w[s.i]; if (s.f) { const x1 = abs(u.x) - K.hubIn - .02, t = .72; A1.set(s.k * K.shockTop[0], K.shockTop[1], u.z + (Q ? .02 : .1)); B1.set(s.k * (K.piv[0] + (x1 - K.piv[0]) * t), K.piv[1] + (u.y - (Q ? .065 : .1) - K.piv[1]) * t + .03, u.z); } else { A1.set(s.k * .52, 1.02, .74); B1.set(s.k * .52, K.trail[1] + (u.y - K.trail[1]) * .72 + .06, K.trail[2] + (u.z - K.trail[2]) * .72); } placeShock(s, K.shockR); }
-    pose(v, dt);
+    if (!solo) pose(v, dt);
   }
 
   // ---------- breaking apart ----------
@@ -214,7 +214,7 @@ G.makeModel = (kind, { color = 0xd9482b, rider = true, world = '', dust } = {}) 
   // Wrecked by another vehicle: what the hit did not reach stays on. After a fall or a roll anything may come off.
   function intact(v) { const l = v.hits && v.hits.at(-1), F = v.health; if (!l || !F || l.other === 'ground' || l.other === 'rock' || (v.clock || 0) - l.last > .5) return []; const K = []; F.susp.forEach((q, i) => q >= .97 && K.push('wheel' + i)); if (F.fwing >= .97) K.push('fwing', 'nose', 'ff1', 'ff-1', 'front1', 'front-1'); if (F.rwing >= .97) K.push('rwing', 'rf1', 'rf-1', 'rear1', 'rear-1'); return K.map(n => part[n]).filter(Boolean); }
   function smash(v, scene) {
-    if (broken) reset(); broken = true; root.updateMatrixWorld(true); const h = v.hit || { v: 6, vx: v.vx, vy: v.vy, vz: v.vz, into: 3 }, k = min(1, h.v / (kind === 'drone' ? 6 : 16)), off = thrower(v, scene, h, k), keep = intact(v), throwOff = (objs, ...a) => off(objs.filter(o => !keep.includes(o)), ...a);
+    join(false); if (broken) reset(); broken = true; root.updateMatrixWorld(true); const h = v.hit || { v: 6, vx: v.vx, vy: v.vy, vz: v.vz, into: 3 }, k = min(1, h.v / (kind === 'drone' ? 6 : 16)), off = thrower(v, scene, h, k), keep = intact(v), throwOff = (objs, ...a) => off(objs.filter(o => !keep.includes(o)), ...a);
     if (kind === 'drone') { for (const r of rot) { r.d.material.opacity = 0; r.bl.forEach(m => throwOff([m], .012, .35, 14, 1)); } if (h.v > 3) { throwOff([part.panel], .02, .2, 7, 1); for (let i = 0; i < 4; i++) if (random() < .3 + k) throwOff([part['leg' + i]], .015, .25, 9, 1); throwOff([part.chassis, ...rot.map(r => r.g.children[0])], .09, .04, 2.5, 3); } return; }
     const wh = [0, 1, 2, 3].sort(() => random() - .5).slice(0, 1 + Math.round(k * 2)); for (const i of wh) throwOff([part['wheel' + i]], P.wid[i < 2 ? 0 : 1] / 2, .3, 8, 2);
     if (kind === 'quad') { throwOff([part.nose], .16, .22, 5); for (const n of ['ff1', 'ff-1', 'rf1', 'rf-1']) if (random() < .35 + k * .6) throwOff([part[n]], .05, .3, 8, 1); if (k > .5) throwOff([part.seat], .08, .2, 5); if (pilot && pilot.g.visible) { firstPerson(false, 1); throwOff([pilot.torso, pilot.head, ...pilot.limbs.flatMap(l => [l.ua, l.fa, l.th, l.sh, l.ft])], .24, .12, 2.2, 3); } }
@@ -223,7 +223,7 @@ G.makeModel = (kind, { color = 0xd9482b, rider = true, world = '', dust } = {}) 
   // One part breaks off while the vehicle drives on. name: 'fwing', 'rwing' or 'wheel0'..'wheel3', the keys of v.health; a model without a part of that name says in LOSE which of its meshes stand for it.
   const LOSE = { quad: { fwing: ['nose'], rwing: ['rf1', 'rf-1'] }, buggy: { fwing: ['nose'], rwing: ['rear1', 'rear-1'] } }[kind] || {}, lost = {}, KEYS = ['fwing', 'rwing', 'wheel0', 'wheel1', 'wheel2', 'wheel3']; let lean = [0, 0];
   function detach(name, v, scene = root.parent) {
-    const objs = (LOSE[name] || [name]).map(n => part[n]).filter(Boolean); lost[name] = true; if (!objs.length || !scene) return; root.updateMatrixWorld(true); const i = name.startsWith('wheel') ? +name[5] : -1, d = thrower(v, scene, { v: 5 + v.speed * .12, into: 6, vx: v.vx * 1.3, vy: v.vy, vz: v.vz * 1.3 }, .5)(objs, i >= 0 ? P.wid[i < 2 ? 0 : 1] / 2 : .06, .3, i >= 0 ? 8 : 5, i >= 0 ? 2 : 1); if (d) d.left = 25; }
+    const objs = (LOSE[name] || [name]).map(n => part[n]).filter(Boolean); lost[name] = true; join(false); if (!objs.length || !scene) return; root.updateMatrixWorld(true); const i = name.startsWith('wheel') ? +name[5] : -1, d = thrower(v, scene, { v: 5 + v.speed * .12, into: 6, vx: v.vx * 1.3, vy: v.vy, vz: v.vz * 1.3 }, .5)(objs, i >= 0 ? P.wid[i < 2 ? 0 : 1] / 2 : .06, .3, i >= 0 ? 8 : 5, i >= 0 ? 2 : 1); if (d) d.left = 25; }
   // Damage that can be seen: parts whose health reached 0 come off, bent wheels lean and wobble, a corner without its wheel hangs. Repaired parts come back.
   function wear(v, dt) {
     const F = v.health; if (!F || broken || v.state === 'crashed') return; KEYS.forEach((n, j) => { const h = j < 2 ? F[n] : F.susp[j - 2]; if (h <= 0 && !lost[n]) detach(n, v); else if (h > 0 && lost[n]) { delete lost[n]; for (const q of LOSE[n] || [n]) if (part[q]) part[q].visible = true; } });
@@ -239,13 +239,25 @@ G.makeModel = (kind, { color = 0xd9482b, rider = true, world = '', dust } = {}) 
   function clear() { for (const d of debris) d.scene.remove(d.g); debris.length = 0; }
   function reset() { clear(); broken = false; shown = null; lean = [0, 0]; for (const n in lost) delete lost[n]; for (const o of all) o.visible = true; for (const m of W) if (m.h) m.h.rotation.z = 0; }
 
-  return { root, kind, parts: part, material: mat, eye: kind === 'quad' ? [0, 1.44, .28] : kind === 'buggy' ? [0, 1.32, .1] : [0, .2, -.14],
+  // Far away the whole vehicle but its wheels is one mesh, standing as it does at rest. aP: where a point was in its own part, for the patterns of the paint (missing attributes read 0,0,0,1).
+  const solid = kind !== 'drone', FAR = 60, inside = o => !W.some(m => m.s === o), manned = () => !!(pilot && pilot.g.visible), name = m => `${kind} ${m && (world === 'earth' ? 'earth' : 'space')}`, ones = {}; let one = null, solo = false;
+  function weld(m) {
+    const key = name(m); if ((lib.whole ||= {})[key]) return lib.whole[key]; root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), M = new T.Matrix4(), nm = new T.Matrix3(), p = V3(), l = all.filter(o => inside(o) && (m || !pilot || o.parent !== pilot.g && o.parent !== pilot.torso)), size = { position: 3, normal: 3, color: 3, aM: 4, aP: 4 }, N = l.reduce((n, o) => n + o.geometry.attributes.position.count, 0), out = {}, ix = []; for (const k in size) out[k] = new Float32Array(N * size[k]); let at = 0;
+    for (const o of l) { const A = o.geometry.attributes, n = A.position.count; M.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M); for (let i = 0; i < n; i++) { const k = at + i; p.fromBufferAttribute(A.position, i).applyMatrix4(M).toArray(out.position, k * 3); p.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize().toArray(out.normal, k * 3); for (let c = 0; c < 4; c++) { if (c < 3) { out.color[k * 3 + c] = A.color.getComponent(i, c); out.aP[k * 4 + c] = A.position.getComponent(i, c); } out.aM[k * 4 + c] = A.aM.getComponent(i, c); } } for (const i of o.geometry.index.array) ix.push(i + at); at += n; }
+    const g = new T.BufferGeometry(); for (const k in out) g.setAttribute(k, new T.BufferAttribute(out[k], size[k])); g.setIndex(ix); g.computeBoundingSphere(); return lib.whole[key] = g; }
+  function join(on) {
+    if (on === solo) return; solo = on; if (one) one.visible = false; if (on) { const k = name(manned()); one = ones[k]; if (!one) { one = ones[k] = new T.Mesh(lib.whole[k], mat); one.castShadow = one.receiveShadow = true; root.add(one); } one.visible = true; }
+    for (const o of all) if (inside(o)) { o.layers.mask = on ? 0 : 1; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = !on; } }
+  const single = v => { const E = G.eyeAt; if (!E || !solid || !lib.whole?.[name(manned())] || broken || shown || Object.keys(lost).length) return false; return hypot(E.x - v.x, E.y - v.y, E.z - v.z) > FAR * (G.thrift ? .7 : 1) * (solo ? .95 : 1.05); };
+  const shapes = () => solid ? [...new Set([weld(false), weld(!!pilot)])] : [];      // for G.warm
+
+  return { root, kind, shapes, parts: part, material: mat, eye: kind === 'quad' ? [0, 1.44, .28] : kind === 'buggy' ? [0, 1.32, .1] : [0, .2, -.14],
     // world: 'earth' gives desert riding gear, anything else a space suit; it also sets the colour of the dirt. eye: driver's eye point in body axes.
     // hide what would block the driver's own view
     firstPerson,
     // empty seat for a parked vehicle. Independent of firstPerson and kept through smash and reset: only a rider who is on board is thrown off.
-    showRider(on) { if (pilot) pilot.g.visible = !!on; },
-    update(v, dt) { root.position.set(v.x, v.y, v.z); root.quaternion.set(v.q[0], v.q[1], v.q[2], v.q[3]); rig(v, dt); if (kind !== 'drone') wear(v, dt); const u = mat.userData.u; u.uTail.value = v.brake > .05 || v.hand ? 4 : .7; u.uDirt.value = min(G.WORLDS?.[world]?.dirt ?? .55, .06 + (v.dist || 0) / 4000); if (debris.length) fly(v, dt); if (broken && v.state !== 'crashed') reset(); },
+    showRider(on) { if (pilot && pilot.g.visible !== !!on) { join(false); pilot.g.visible = !!on; } },
+    update(v, dt) { root.position.set(v.x, v.y, v.z); root.quaternion.set(v.q[0], v.q[1], v.q[2], v.q[3]); join(single(v)); rig(v, dt); if (kind !== 'drone') wear(v, dt); const u = mat.userData.u; u.uTail.value = v.brake > .05 || v.hand ? 4 : .7; u.uDirt.value = min(G.WORLDS?.[world]?.dirt ?? .55, .06 + (v.dist || 0) / 4000); if (debris.length) fly(v, dt); if (broken && v.state !== 'crashed') reset(); },
     smash, detach, reset, triangles() { let n = 0; for (const o of all) n += o.geometry.index.count / 3; return n; },
     dispose() { clear(); root.removeFromParent(); mat.dispose(); for (const r of rot) { r.d.geometry.dispose(); r.d.material.dispose(); r.tx.dispose(); } } };
 };

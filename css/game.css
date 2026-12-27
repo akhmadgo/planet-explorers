@@ -40,9 +40,9 @@ a{color:var(--hot)}
 kbd{font:600 14px/1 Barlow,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:5px;background:var(--ink);color:var(--ground);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 45%,var(--ground))}
 .touch kbd.o{display:none}
 
-.title{justify-content:flex-end}
+.title{justify-content:flex-start}.title .copy{margin-top:auto;flex:none}
 .title .copy{padding:120px var(--gut) clamp(20px,4vw,44px);background:linear-gradient(transparent,color-mix(in srgb,var(--ground) 62%,transparent) 34%,var(--ground))}
-.title h1{font-size:clamp(46px,8.4vw,104px);line-height:.94}
+.title h1{font-size:clamp(46px,7vw,104px);line-height:.94}
 .title p{font-size:19px;max-width:44ch;margin:12px 0 22px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .title .top{position:absolute;top:0;left:0;right:0}
@@ -343,3 +343,6 @@ a.btn{display:inline-flex;align-items:center;min-height:56px;padding:0 30px;bord
 .planets{display:flex;flex-wrap:wrap;gap:4px}.planets button{background:none;padding:8px 10px 6px;display:grid;justify-items:center;gap:6px;border-radius:10px}.planets button:hover{background:var(--soft)}.planets b{font-size:15px;font-weight:600}.planets .globe{width:58px;height:58px;display:grid;place-items:center}
 .begin+.ways{margin-top:12px}.title .how a,.neterr p a:not(.btn){color:var(--ink);text-underline-offset:3px}
 @media(max-width:900px){.begin{grid-template-columns:minmax(0,1fr)}.planets{justify-content:space-between}.planets button{padding:4px 2px}.planets .globe{width:44px;height:44px}.planets b{font-size:13px}}
+@media(max-width:560px){.title .copy{padding-top:10px}.title .way span{font-size:14px}}
+@media(max-width:380px){.planets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:480px) and (min-width:561px){.title .copy{padding-top:18px}.title h1{font-size:36px}}

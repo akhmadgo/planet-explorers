@@ -25,7 +25,9 @@ G.makeCameras = cam => {
   }
   function drive(dt, v, d, calm, eye) {
     const hv = Math.hypot(v.vx, v.vz), travel = hv > 3 ? Math.atan2(-v.vx, -v.vz) : v.yaw, off = wrap(travel - v.yaw);
-    const want = v.yaw + (Math.abs(off) < 1.6 ? off * Math.min(.55, hv / 25) : 0); s.yaw += wrap(want - s.yaw) * ease(dt, (v.airborne ? 2.2 : 5) * s.soft);
+    // While the driver steers, the view follows faster and looks a little into the bend. Bumps turn the vehicle too, but not the front wheels, so they do not shake the picture more.
+    const st = v.airborne ? 0 : Math.max(-1, Math.min(1, (v.steer || 0) * 5)); s.turn = s.snap ? 0 : (s.turn || 0) + (st - (s.turn || 0)) * ease(dt, 14);
+    const want = v.yaw + (Math.abs(off) < 1.6 ? off * Math.min(.55, hv / 25) : 0) - .06 * s.turn; s.yaw += wrap(want - s.yaw) * ease(dt, (v.airborne ? 2.2 : 5 + 3 * Math.abs(s.turn)) * s.soft);
     let fov = 58 + Math.min(16, hv * .55);
     if (s.view === 1) {                                        // driver's eyes
       const seat = eye || (v.kind === 'buggy' ? [0, 1.32, .1] : [0, 1.44, .28]); tmp.set(...seat); qa.set(...v.q); p.copy(tmp.applyQuaternion(qa)).add(t.set(v.x, v.y, v.z)); cam.position.copy(p);
