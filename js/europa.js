@@ -31,10 +31,10 @@ const BIG = [{ v: 520, c: 115, h: 135, f: 330, g: 46, k: 1 }, { v: -430, c: 85, 
 const JUMPS = [{ u: -420, h: 4.2, c: 10, f: 36, g: 1.6, k: .03 }, { u: -40, h: 5.4, c: 12, f: 42, g: 2.2, k: -.03 }, { u: 330, h: 6.2, c: 14, f: 46, g: 2.6, k: .02 }, { u: 700, h: 8, c: 17, f: 56, g: 3.2, k: 0 }];
 const CHAOS = { u: -40, v: 1150, r: 330 }, CRACK = { u: 120, v: -1010, w: 86, d: 46 };
 
-const HOPS = [{ s: .33, h: 2.9, l: 16 }, { s: .60, h: 3.3, l: 18 }];            // two low humps in the ice field, at shares of the lap
+const HOPS = [{ s: .33, h: 2.0, l: 17 }, { s: .60, h: 2.4, l: 19 }];            // two low humps in the ice field, at shares of the lap
 const LIP = 262;                                                // metres along the jump course to the lip
 // ---------- courses: control points in u, v ----------
-const wave = u => 27 * sin((u + 60) / 128) * step(-880, -560, u) * (1 - step(560, 700, u)) + 20 * sin(u / 250 + 1);
+const wave = u => 11 * sin((u + 60) / 128) * step(-880, -560, u) * (1 - step(560, 700, u)) + 20 * sin(u / 250 + 1);
 const COURSES = {
   valley: { closed: false, flat: 17, out: 64, bank: .16, pts: Array.from({ length: 55 }, (_, i) => { const u = -784 + i * 32; return [u, wave(u) - 8]; }) },
   chaos: { closed: true, flat: 12, out: 33, bank: .27, pts: Array.from({ length: 56 }, (_, i) => { const a = -i / 56 * 2 * PI - 1.2, r = 148 + 24 * sin(3 * a + .6) + 16 * sin(2 * a + 2); return [CHAOS.u + 1.22 * r * cos(a), CHAOS.v + .92 * r * sin(a)]; }) },
@@ -137,7 +137,7 @@ const GATES = RIDGES.flatMap((s, i) => [s - 62, s + 145, ...(RIDGES[i + 1] ? [(s
 const line = (id, o) => ({ world: 'europa', needs: 0, laps: 1, points: COURSES[id].points, closed: COURSES[id].closed, ...o });
 G.EVENTS?.push(
   line('valley', { id: 'europa-buggy', kind: 'race', vehicle: 'buggy', name: 'Between the ridges', brief: 'Race the buggy down an ice valley toward Jupiter and fly over four small ridges.', rivals: [['mira', .74], ['nadia', .5], ['tova', .1], ['otto', .06]], unit: 'place', medals: { gold: 1, silver: 2, bronze: 3 }, limit: 600, startS: 42, width: 30, gateAt: GATES, goBack: true, land: 12 }),
-  line('chaos', { id: 'europa-quad', kind: 'race', vehicle: 'quad', name: 'Broken ice', brief: 'Race the quad bike once around a field of broken ice blocks, over two humps.', rivals: [['kesi', .7], ['rafa', .4], ['juno', .1]], unit: 'place', medals: { gold: 1, silver: 2, bronze: 3 }, limit: 600, width: 22, goBack: true, land: 5 }),
+  line('chaos', { id: 'europa-quad', kind: 'race', vehicle: 'quad', name: 'Broken ice', brief: 'Race the quad bike once around a field of broken ice blocks, over two humps.', rivals: [['kesi', .7], ['rafa', .3], ['juno', 0]], unit: 'place', medals: { gold: 1, silver: 2, bronze: 3 }, limit: 600, width: 22, goBack: true, land: 5 }),
   line('leap', { id: 'europa-jump', kind: 'jump', vehicle: 'buggy', name: 'Over the crack', brief: 'Roll down the hill at full speed, fly across the crack and land on your wheels.', rivals: [], unit: 'm', medals: { gold: 178, silver: 160, bronze: 130 }, limit: 120, startS: 12, rampS: LIP - 2, runout: 12, width: 24, land: 16, gap: [LIP - 5, LIP + CRACK.w + 4] }),
   { id: 'europa-free', world: 'europa', kind: 'free', vehicle: 'quad', vehicles: ['quad', 'buggy'], name: 'Free roam', brief: 'Drive wherever you like, with no clock and no rivals.', needs: 0, laps: 0, rivals: [], unit: null, medals: null, start: xy(-760, 60).map(round), yaw: atan2(-TX, -TZ) });
 // red-brown edges of the far ridges, for the colour of the far ground

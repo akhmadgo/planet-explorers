@@ -552,14 +552,14 @@ G.makeEvent = (def, opts = {}) => {
   function guide(dt) {
     const v = me.vehicle, sp = hyp(v.vx, v.vz);
     wrongT = !me.missed && sp > 2.5 && me.along < -0.5 * sp ? wrongT + dt : Math.max(0, wrongT - 3 * dt); ev.wrongWay = wrongT > 1.2;
-    if (!rc && Math.abs(me.lat) > c.hw + 12 && !me.missed) { offT += dt; if (offT > 3 && noteT <= 0) say(data.track ? 'You left the road. Follow the arrow back.' : 'You are off the course. Follow the arrow to the next gate.', 3); } else offT = 0;
+    if (!rc && Math.abs(me.lat) > c.hw + 12 && !me.missed) { offT += dt; if (offT > 3 && noteT <= 0) say(data.track ? 'You left the road. Follow the arrow back.' : def.goBack ? 'You are off the course. Press R to go back to it.' : 'You are off the course. Follow the arrow to the next gate.', 3); } else offT = 0;
   }
   function edge(v) { const E = 1480; for (const [p, q] of [['x', 'vx'], ['z', 'vz']]) if (Math.abs(v[p]) > E) { v[p] = Math.sign(v[p]) * E; if (v[q] * v[p] > 0) v[q] = 0; say('This is the edge of the map. Turn back.', 2); } }
   function getAuto(skill = 0.97) { return auto[skill] ||= (drone ? makePilot : makeDriver)(ev, me, skill, { brave: 0, push: 0 }, seed * 977 + 5); }
   ev.autopilot = skill => rc?.pilot(me, 1 / 120, true) || getAuto(skill).drive(1 / 120, false);
   ev.auto = getAuto;                              // the driver object behind autopilot(), for tests
   ev.recover = () => {
-    if (def.goBack && me.missed) { const g = ev.gates[me.next], i = c.ix(g.i - Math.round(26 / c.ds)), v = me.vehicle; v.reset(c.pts[i][0], c.pts[i][1], c.yawC[i]); me.px = v.x; me.py = v.y; me.pz = v.z; me.i = i; me.s = i * c.ds + Math.round((me.s - i * c.ds) / c.L) * c.L * (c.closed ? 1 : 0); offT = noteT = 0; me.missed = me.behind = false; locate(me); return; }      // the event allows a missed gate to be tried again from just before it
+    if (def.goBack && (me.missed || Math.abs(me.lat) > c.hw)) { const g = ev.gates[me.next], i = me.missed ? c.ix(g.i - Math.round(26 / c.ds)) : me.i, v = me.vehicle; v.reset(c.pts[i][0], c.pts[i][1], c.yawC[i]); me.px = v.x; me.py = v.y; me.pz = v.z; me.i = i; me.s = i * c.ds + Math.round((me.s - i * c.ds) / c.L) * c.L * (c.closed ? 1 : 0); offT = noteT = 0; me.missed = me.behind = false; locate(me); return; }      // the event lets R put you back on the course: just before a gate you missed, or beside the place where you left it
     me.vehicle.recover(); if (c) locate(me); };
   ev.restart = restart;
   ev.need = need; ev.project = project;
