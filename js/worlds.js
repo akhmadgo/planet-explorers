@@ -81,7 +81,7 @@ G.hash3 = hash;
 
 G.worldData = async (id, readPng = fetchPng) => {
   const W = G.WORLDS[id]; if (!W) throw Error('unknown world ' + id); const D = W.data, NF = D.nf, SF = D.sf;
-  if (W.build) { const b = W.build(); return W.finish(lookups(W, id, b.H, b.HF, b.soft, new Map(), 0, b)); }                // a world made in code (circuit.js)
+  if (W.build) { const b = W.build(); return W.finish(lookups(W, id, b.H, b.HF, b.soft, new Map(), 0, b)); }                // a world made in code (circuit.js, europa.js)
   const [near, far] = await Promise.all([readPng(`data/${id}/height.png`), readPng(`data/${id}/height-far.png`)]);
   if (near.width !== N || far.width !== NF) throw Error(id + ': unexpected height map size');
   const H = new Float32Array(N * N), HF = new Float32Array(NF * NF), soft = new Uint8Array(N * N), d = near.data, f = far.data, plants = new Map(); let nPlants = 0;

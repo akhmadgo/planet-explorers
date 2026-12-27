@@ -166,6 +166,7 @@ function speedPlan(c, kind, env, b) {           // b: { pace, brave, brk } 0..1 
     return v;
   }
   for (let i = 0; i < n; i++) {
+    if (b.gap && i * ds > b.gap[0] && i * ds < b.gap[1]) { v[i] = lim.top; continue; }      // a crack to fly over: its floor must not slow the run-up
     const usable = Math.max(0.12 * mu[i], Math.min(mu[i] * lim.lat, lim.tip * 0.8) * b.brk + 0.9 * c.bank[i] * Math.sign(k[i]));
     let s = Math.min(lim.top * b.pace, Math.sqrt(usable * g / Math.max(Math.abs(k[i]), 1e-4)));
     for (let q = 0; q < 14 && s > 2.5; q++) { if (landing(c, i, s, g) <= (b.land || lim.land) * b.brave) break; s *= 0.92; }
@@ -205,7 +206,7 @@ function makeDriver(ev, unit, skill, style, seed) {
   const v = unit.vehicle, c = ev.course, kind = v.kind, lim = LIMITS[kind], env = ev.env, rng = G.rng(seed);
   const form = 1 + (rng() - 0.5) * 0.05;          // good and bad days, from the race seed
   const p = { pace: (0.62 + 0.38 * skill) * form, brave: clamp(0.55 + 0.45 * skill + (style.brave || 0) * 0.15, 0.4, 1.15), brk: clamp((0.5 + 0.5 * skill) * form + (style.push || 0) * 0.04, 0.4, 1.02) };
-  if (ev.def.kind === 'jump') p.land = 6;         // a jump event is about flying: accept a harder landing
+  if (ev.def.kind === 'jump' || ev.def.land) p.land = ev.def.land || 6; if (ev.def.gap) p.gap = ev.def.gap;         // a jump event is about flying: accept a harder landing
   const plan = speedPlan(c, kind, env, p), wob = (1 - skill) * 1.3;
   const d = { skill, plan, recoveries: 0, stuckTime: 0, worstStuck: 0, crashes: 0, input: null };
   let off = 0, drift = 0, aim = 0, crawl = 0, ax = 0, az = 0, still = 0, back = 0, backs = 0, down = 0, side = 1, lastS = 0, acc = 0, lastDelta = 0, was = v.state;
@@ -498,9 +499,10 @@ G.makeEvent = (def, opts = {}) => {
   }
   function jumpStep(dt) {
     const v = me.vehicle, up = v.q ? 1 - 2 * (v.q[0] ** 2 + v.q[2] ** 2) : 1;
-    if (v.airborne && !wasAir) { jumpFrom = [v.x, v.z]; jumpOk = null; }
+    const kept = def.land && jumpOk && jumpOk.d >= def.medals.bronze * 0.6;       // in very low gravity a landing bounces: the small hops after it do not wipe out the big jump
+    if (v.airborne && !wasAir) { jumpFrom = [v.x, v.z]; if (!kept) jumpOk = null; }
     if (v.airborne && jumpFrom) ev.jump.now = hyp(v.x - jumpFrom[0], v.z - jumpFrom[1]);
-    if (!v.airborne && wasAir && jumpFrom) { const d = hyp(v.x - jumpFrom[0], v.z - jumpFrom[1]); if (d > 3) jumpOk = { d, t: 0, s: me.s }; }
+    if (!v.airborne && wasAir && jumpFrom) { const d = hyp(v.x - jumpFrom[0], v.z - jumpFrom[1]); if (d > 3 && !kept) jumpOk = { d, t: 0, s: me.s }; }
     wasAir = v.airborne;
     if (jumpOk) {
       const bad = v.state === 'crashed' || up < 0.5, big = jumpOk.s > gateS(1) && jumpOk.d >= def.medals.bronze * 0.6;

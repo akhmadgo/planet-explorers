@@ -396,7 +396,7 @@ const IN = { quad: { piv: [.13, .33, .47], arm: .33, hubIn: .1, shockTop: [.13, 
   formula: { piv: [.16, .36], piv1: [.13, .36], hubIn: .12, bars: [0, .59, -.13], tilt: -.42 } };
 
 G.makeModel = (kind, { color = 0xd9482b, rider = true, world = '', dust, number } = {}) => {
-  load(); const L = lib[kind], K = IN[kind], num = number ?? 2 + new T.Color(color).getHex() % 97, mat = kind === 'formula' ? lacquer(color, world, num) : material(color), root = new T.Group(), part = {}, all = [], P = G.SPEC && G.SPEC[kind]; mat.userData.u.uDust.value.set(dust ?? { moon: 0x77756f, earth: 0xc4b48e, titan: 0x8a4a20, circuit: 0x6f6a5c }[world] ?? 0xa8764a);
+  load(); const L = lib[kind], K = IN[kind], num = number ?? 2 + new T.Color(color).getHex() % 97, mat = kind === 'formula' ? lacquer(color, world, num) : material(color), root = new T.Group(), part = {}, all = [], P = G.SPEC && G.SPEC[kind]; mat.userData.u.uDust.value.set(dust ?? { moon: 0x77756f, earth: 0xc4b48e, titan: 0x8a4a20, circuit: 0x6f6a5c }[world] ?? G.WORLDS?.[world]?.dust ?? 0xa8764a);
   const mesh = (g, par = root, name) => { const o = new T.Mesh(g, mat); o.castShadow = o.receiveShadow = true; par.add(o); all.push(o); if (name) part[name] = o; return o; };
   const up = V3(0, 1, 0), a = V3(), b = V3(), c = V3(), q = new T.Quaternion(), debris = []; let broken = false, shown = null, band = 'soft', near = 1;
 
@@ -496,7 +496,7 @@ G.makeModel = (kind, { color = 0xd9482b, rider = true, world = '', dust, number 
     firstPerson,
     // empty seat for a parked vehicle. Independent of firstPerson and kept through smash and reset: only a rider who is on board is thrown off.
     showRider(on) { if (pilot) pilot.g.visible = !!on; },
-    update(v, dt) { root.position.set(v.x, v.y, v.z); root.quaternion.set(v.q[0], v.q[1], v.q[2], v.q[3]); rig(v, dt); if (F1) looks(v); if (kind !== 'drone') wear(v, dt); const u = mat.userData.u; u.uTail.value = F1 && v.brake <= .05 ? v.boost && v.boost.on ? .7 : performance.now() % 500 < 250 ? 2.4 : .5 : v.brake > .05 || v.hand ? 4 : .7; u.uDirt.value = F1 ? min(.3, .05 + (v.dist || 0) / 60000) : min(.55, .06 + (v.dist || 0) / 4000); if (debris.length) fly(v, dt); if (broken && v.state !== 'crashed') reset(); },
+    update(v, dt) { root.position.set(v.x, v.y, v.z); root.quaternion.set(v.q[0], v.q[1], v.q[2], v.q[3]); rig(v, dt); if (F1) looks(v); if (kind !== 'drone') wear(v, dt); const u = mat.userData.u; u.uTail.value = F1 && v.brake <= .05 ? v.boost && v.boost.on ? .7 : performance.now() % 500 < 250 ? 2.4 : .5 : v.brake > .05 || v.hand ? 4 : .7; u.uDirt.value = F1 ? min(.3, .05 + (v.dist || 0) / 60000) : min(G.WORLDS?.[world]?.dirt ?? .55, .06 + (v.dist || 0) / 4000); if (debris.length) fly(v, dt); if (broken && v.state !== 'crashed') reset(); },
     smash, detach, reset, triangles() { let n = 0; for (const o of all) n += o.geometry.index.count / 3; return n; },
     dispose() { clear(); root.removeFromParent(); mat.dispose(); soil?.dispose(); for (const r of rot) { r.d.geometry.dispose(); r.d.material.dispose(); r.tx.dispose(); } } };
 };

@@ -80,12 +80,12 @@ function shrubGeo(T) { const p = [], n = [], u = [], ix = [], r = G.rng(8), N = 
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g; }
 
 G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
-  const T = G.THREE, W = G.WORLDS[id], L = LOOK[id], junk = [], own = o => (junk.push(o), o);
+  const T = G.THREE, W = G.WORLDS[id], L = W.look || LOOK[id], K = W.make || (W.build && { pictures: G.Circuit.pictures, shade: G.Circuit.stampShade, draw: G.drawCircuit }), junk = [], own = o => (junk.push(o), o);
   // ---------- load ----------
   const got = {}, size = {}, est = { 'height.png': 2.5e6, 'height-far.png': 4e5, 'ground.jpg': 2e6, 'ground-far.jpg': 2.5e5 };
   const grab = async path => { const k = path.split('/').pop(), r = await fetch(path); if (!r.ok) throw Error(path + ' ' + r.status); size[k] = +r.headers.get('content-length') || est[k]; got[k] = 0; const rd = r.body.getReader(), parts = [];
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got[k] += value.length; let a = 0, b = 0; for (const n in est) { const z = size[n] || est[n]; a += Math.min(got[n] || 0, z); b += z; } onProgress(.8 * a / b); } return new Blob(parts); };
-  const made = W.build && G.Circuit.pictures(), jpg = async f => createImageBitmap(await grab(`data/${id}/${f}`), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const made = K && K.pictures(), jpg = async f => createImageBitmap(await grab(`data/${id}/${f}`), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const [data, iG, iF] = await Promise.all([G.worldData(id, async p => G.unpng(await (await grab(p)).arrayBuffer())), made ? made[0] : jpg('ground.jpg'), made ? made[1] : jpg('ground-far.jpg')]);
   const HD = data.D || data.H, { H, HF, N, S, NF, SF, HALF, ground } = data; onProgress(.84); await tick();
 
@@ -117,16 +117,17 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
   if (!s) {                                                      // airless sky: stars, and Earth where it hangs over this site
     const r = G.rng(1972), n = 2600, p = [], c = []; for (let i = 0; i < n; i++) { let y, a, b; do { y = r() * 2 - 1; a = r() * 6.283; b = Math.abs(y * .48 + Math.sqrt(1 - y * y) * Math.cos(a) * .88); } while (r() > .35 + .65 * Math.exp(-b * 5)); const q = Math.sqrt(1 - y * y), m = .05 + .75 * Math.pow(r(), 7), t = r(); p.push(q * Math.cos(a) * 990, y * 990, q * Math.sin(a) * 990); c.push(m * (.85 + .3 * t), m * .95, m * (1.2 - .35 * t)); }
     const g = own(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const st = new T.Points(g, own(new T.PointsMaterial({ size: 1.7 * Math.min(2, R.getPixelRatio()), sizeAttenuation: false, vertexColors: true, depthTest: false, depthWrite: false }))); st.renderOrder = -9; st.frustumCulled = false; dome.add(st);
+    if (K?.sky) K.sky({ T, dome, SUN, own, scene }); else {
     const ea = 239.9 * Math.PI / 180, ee = 53.8 * Math.PI / 180, E = new T.Vector3(Math.sin(ea) * Math.cos(ee), Math.sin(ee), -Math.cos(ea) * Math.cos(ee)), e = new T.Mesh(own(new T.PlaneGeometry(2, 2)), own(new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { sv: { value: new T.Vector3() } }, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec2 p;uniform vec3 sv;float h(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}float ns(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 q){return .5*ns(q)+.25*ns(q*2.1)+.125*ns(q*4.3)+.0625*ns(q*8.7);}
        void main(){float r=length(p);if(r>1.)discard;vec3 n=vec3(p,sqrt(1.-r*r));vec3 k=mix(vec3(.012,.045,.16),vec3(.16,.13,.06),smoothstep(.50,.56,fb(n*1.7+4.)));k=mix(k,vec3(.8),smoothstep(.40,.62,fb(n*vec3(2.2,4.4,2.2)+9.+ns(n*3.)*.8)));k=mix(k,vec3(.85),smoothstep(.86,.93,abs(n.y)));float l=max(dot(n,sv),0.);k=k*l*1.7+vec3(.10,.22,.5)*pow(1.-n.z,3.)*l;gl_FragColor=vec4(k,1.);
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
-      }` }))); e.position.copy(E).multiplyScalar(980); e.scale.setScalar(980 * Math.tan(.95 * Math.PI / 180)); e.lookAt(0, 0, 0); e.updateMatrixWorld(); e.material.uniforms.sv.value.copy(SUN).applyQuaternion(e.quaternion.clone().invert()); e.renderOrder = -8; dome.add(e); }
+      }` }))); e.position.copy(E).multiplyScalar(980); e.scale.setScalar(980 * Math.tan(.95 * Math.PI / 180)); e.lookAt(0, 0, 0); e.updateMatrixWorld(); e.material.uniforms.sv.value.copy(SUN).applyQuaternion(e.quaternion.clone().invert()); e.renderOrder = -8; dome.add(e); } }
 
   // ---------- textures ----------
   const aniso = Math.min(8, R.capabilities.getMaxAnisotropy()), tex = (t, rep, srgb) => { t.wrapS = t.wrapT = rep ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return own(t); };
-  const sv = SUN.toArray(), lightMap = bake(H, N, S, sv, el, L.pen, data.soft); if (made) G.Circuit.stampShade(lightMap, data, sv); const pic = i => made ? new T.DataTexture(i.data, i.w, i.h) : new T.Texture(i), tN = tex(new T.DataTexture(lightMap, N, N)); await tick(); onProgress(.89);
+  const sv = SUN.toArray(), lightMap = bake(H, N, S, sv, el, L.pen, data.soft); K?.shade?.(lightMap, data, sv); const pic = i => made ? new T.DataTexture(i.data, i.w, i.h) : new T.Texture(i), tN = tex(new T.DataTexture(lightMap, N, N)); await tick(); onProgress(.89);
   const tNF = tex(new T.DataTexture(bake(HF, NF, SF, sv, el, 12, null), NF, NF)), tO = tex(new T.DataTexture(hollow(H, N, 9, .22), N, N, T.RedFormat)), tG = tex(pic(iG), false, !L.gray), tF = tex(pic(iF), false, !L.gray); await tick();
   const P = G._pat ||= patterns(), dt = d => tex(new T.DataTexture(d, 512, 512), true), tD = dt(P.soil), tA = dt(id === 'moon' ? P.crater : P.ripple), tB = dt(P.pebble); onProgress(.94); await tick();
 
@@ -134,9 +135,9 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
   // kind: 'near' map pieces, 'far' ring, 'dent' overlays, 'own' = for meshes other files draw over the ground (they bring vertex normals)
   const X = L.turf && G.Circuit.GLSL, ND = 6, dentU = { value: Array.from({ length: ND }, () => new T.Vector3(0, 0, 0)) }, holeU = { value: new T.Vector4(1, 1, 0, 0) }, airless = !s;
   const SOIL = L.soil ? `vec3 soil(vec3 c){float a=c.r;${L.soil}return k;}` : 'vec3 soil(vec3 c){return c;}';
-  const LIGHT = `reflectedLight.directDiffuse*=${L.shade ? `mix(${L.shade.toFixed(2)},1.,lit)` : 'lit'}${airless ? '*moonK' : ''};reflectedLight.indirectDiffuse*=1.-${L.ao.toFixed(2)}*hol;`;
+  const LIGHT = `reflectedLight.directDiffuse*=${L.shade ? `mix(${L.shade.toFixed(2)},1.,lit)` : 'lit'}${airless ? '*moonK' : ''};reflectedLight.indirectDiffuse*=1.-${L.ao.toFixed(2)}*hol;${L.light || ''}`;
   // Moon: Lommel-Seeliger reflection with a bright spot opposite the sun, as real lunar dust has
-  const MOONK = airless ? `float m0=max(dot(normal,directionalLights[0].direction),0.),mv=max(dot(normal,normalize(vViewPosition)),0.),cg=dot(normalize(vViewPosition),directionalLights[0].direction),moonK=1.05/(m0+mv+.12)*(.62+.38*cg*cg*step(0.,cg)+.55*exp(-acos(clamp(cg,-1.,1.))*9.));` : '';
+  const MOONK = L.bright || (airless ? `float m0=max(dot(normal,directionalLights[0].direction),0.),mv=max(dot(normal,normalize(vViewPosition)),0.),cg=dot(normalize(vViewPosition),directionalLights[0].direction),moonK=1.05/(m0+mv+.12)*(.62+.38*cg*cg*step(0.,cg)+.55*exp(-acos(clamp(cg,-1.,1.))*9.));` : '');
   const HOLE = 'if(wp.x>hole.x&&wp.z>hole.y&&wp.x<hole.z&&wp.z<hole.w)discard;';
   function mat(kind) { const m = own(new T.MeshLambertMaterial({ side: T.FrontSide, fog: false })), near = kind !== 'far';
     m.onBeforeCompile = c => { Object.assign(c.uniforms, { wx: WX, tN: { value: near ? tN : tNF }, tG: { value: near ? tG : tF }, tD: { value: tD }, tA: { value: tA }, tB: { value: tB }, tO: { value: tO }, dent: dentU, hole: holeU });
@@ -147,10 +148,10 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
          ${airless ? `float wa=1.,wb=.35+.65*smoothstep(-.1,.2,d1.b);mat2 rA=mat2(.8,.6,-.6,.8);vec3 a1=texture2D(tA,rA*wp.xz*.061).rgb-.5,a2=texture2D(tA,wp.xz*.27+.4).rgb-.5,b1=texture2D(tB,wp.xz*.42).rgb-.5;a1.xy=a1.xy*rA;float fa=exp(-dist*.006),fb=exp(-dist*.05);vec2 na=a1.xy*fa+a2.xy*.8*fb;float ba=a1.b*fa+a2.b*fb;b1*=fb;`
           : `float sf=nt.b,wa=smoothstep(.38,.62,sf+d1.b*.35)*(1.-steep),wb=smoothstep(.62,.30,sf+d2.b*.25+d1.b*.2);mat2 rA=mat2(.93,.37,-.37,.93);vec3 a1=texture2D(tA,rA*wp.xz*.39+d1.xy*.10).rgb-.5,a2=texture2D(tA,rA*wp.xz*.071+d1.yx*.2).rgb-.5,b1=texture2D(tB,wp.xz*.62).rgb-.5,b2=texture2D(tB,wp.zx*.17+.5).rgb-.5;a1.xy=a1.xy*rA;a2.xy=a2.xy*rA;float fa=exp(-dist*.028),fb=exp(-dist*.05),f4=exp(-dist*.012);vec2 na=a1.xy*fa+a2.xy*.5*f4;float ba=a1.b*fa+a2.b*.5*f4;b1=b1*fb+b2*.22*f4;`}
          float tone=d1.b*.13*f1+(d2.b*.17*f2+d3.b*.2*f3)*${L.grit.toFixed(2)}+wa*ba*${(L.aB * 2).toFixed(3)}+wb*b1.b*${(L.bB * 2).toFixed(3)};
-         ${L.gray ? `base=vec3(base.r*${L.contrast.toFixed(2)}+tone);` : 'base*=1.+tone*1.6;'}${kind === 'dent' ? 'base*=1.-.42*dn.y;' : ''}diffuseColor.rgb=soil(base);
+         ${L.gray ? `base=vec3(base.r*${L.contrast.toFixed(2)}+tone);` : 'base*=1.+tone*1.6;'}${kind === 'dent' ? 'base*=1.-.42*dn.y;' : ''}diffuseColor.rgb=soil(base);${kind === 'dent' ? '' : L.paint || ''}
          wn.xz+=d1.xy*.30*f1+(vec2(d2.y,d2.x)*.55*f2+d3.xy*.7*f3)*${L.grit.toFixed(2)}+na*wa*${(L.aAmp * 1.6).toFixed(3)}+b1.xy*wb*${(L.bAmp * 1.6).toFixed(3)};${kind === 'dent' ? 'wn.xz+=dn.xz*2.;' : ''}${X ? kind === 'road' ? 'wn=normalize(dn);diffuseColor.rgb=road(texture2D(tG,uv).rgb,wp,dist,wn);' : 'diffuseColor.rgb=turf(texture2D(tG,uv).rgb,wp,dist);' : ''}`
         : `if(max(abs(wp.x),abs(wp.z))<${(HALF - 2).toFixed(1)})discard;vec2 uv=wp.xz/${(NF * SF).toFixed(1)}+.5;vec4 nt=texture2D(tN,uv);lit=nt.a;hol=0.;vec3 wn;wn.xz=nt.rg*2.-1.;wn.y=sqrt(max(0.,1.-dot(wn.xz,wn.xz)));vec3 d1=texture2D(tD,wp.xz*.0021).rgb-.5,d2=texture2D(tD,wp.zx*.0087).rgb-.5;vec3 base=texture2D(tG,uv).rgb;float tone=d1.b*.10+d2.b*.10;${L.gray ? `base=vec3(base.r*${(L.contrast * .97).toFixed(2)}+tone*.6);` : 'base*=1.+tone;'}diffuseColor.rgb=soil(base);wn.xz+=d1.xy*.16+d2.xy*.2;`;
-      c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wp,dn;uniform vec4 hole;uniform vec3 dent[${ND}];uniform sampler2D tN,tG,tD,tA,tB,tO;float lit=1.,hol=0.;\n${SOIL}${SKY}${X ? X.turf + (kind === 'road' ? X.fs + X.road : '') : ''}`).replace('#include <map_fragment>', col)
+      c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wp,dn;uniform vec4 hole;uniform vec3 dent[${ND}];uniform sampler2D tN,tG,tD,tA,tB,tO;float lit=1.,hol=0.;\n${L.defs || ''}${SOIL}${SKY}${X ? X.turf + (kind === 'road' ? X.fs + X.road : '') : ''}`).replace('#include <map_fragment>', col)
         .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(wn,0.)).xyz);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${MOONK}${LIGHT}`).replace('#include <tonemapping_fragment>', (X && kind === 'road' ? X.after : '') + HAZE + '\n#include <tonemapping_fragment>'); };
     m.customProgramCacheKey = () => id + kind; return m; }
 
@@ -168,7 +169,7 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
     const { g, cx, cz } = piece(CN, S, (ci * CN - N / 2 + .5) * S, (cj * CN - N / 2 + .5) * S, (i, j) => { const a = Math.min(N - 1, ci * CN + i), b = Math.min(N - 1, cj * CN + j); return [(a - N / 2 + .5) * S, HD[b * N + a], (b - N / 2 + .5) * S]; }, 9, NL);
     const m = new T.Mesh(g, nearMat); m.receiveShadow = true; m.matrixAutoUpdate = false; terrain.add(m); chunks.push({ m, cx, cz, l: 3, lods: NL, at: [270, 560, 1100] });
     // hills shade vehicles too: a coarse copy, slightly sunk, that only draws into the shadow map
-    const b = own(new T.BufferGeometry()); b.setAttribute('position', g.attributes.position); b.setIndex(NL[2]); b.boundingSphere = g.boundingSphere; b.setDrawRange(0, 0); const o = new T.Mesh(b, blockMat); o.position.y = -1; o.updateMatrix(); o.matrixAutoUpdate = false; o.castShadow = true; o.onBeforeShadow = () => b.setDrawRange(0, Infinity); o.onAfterShadow = () => b.setDrawRange(0, 0); terrain.add(o); blocks.push({ o, cx, cz });
+    const b = own(new T.BufferGeometry()); b.setAttribute('position', g.attributes.position); b.setIndex(NL[2]); b.boundingSphere = g.boundingSphere; b.setDrawRange(0, 0); const o = new T.Mesh(b, blockMat); o.position.y = L.sink ?? -1; o.updateMatrix(); o.matrixAutoUpdate = false; o.castShadow = true; o.onBeforeShadow = () => b.setDrawRange(0, Infinity); o.onAfterShadow = () => b.setDrawRange(0, 0); terrain.add(o); blocks.push({ o, cx, cz });
   }
   await tick(); onProgress(.97);
   // ---------- far ground, to the horizon, dropping away with the curve of the world ----------
@@ -224,7 +225,7 @@ G.makeWorld = async (id, { renderer: R, onProgress = () => {} }) => {
     for (const b of blocks) b.o.castShadow = !(h && h.x0 < b.cx + 130 && h.x1 > b.cx - 130 && h.z0 < b.cz + 130 && h.z1 > b.cz - 130); };   // or the sunk copy would shade the pit floor
   const groundMaterial = () => mat('own');
 
-  const extra = made ? G.drawCircuit({ scene, data, mat, own, junk }) : null;                       // the asphalt circuit: road, buildings, crowd, trees
+  const extra = K?.draw?.({ scene, data, mat, own, junk }) || null;                       // the asphalt circuit: road, buildings, crowd, trees
   const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), SUN).normalize(), upv = new T.Vector3().crossVectors(SUN, right), f3 = new T.Vector3(), tx = 2 * REACH / 2048, FARC = Math.ceil(FARD * 1.5), cp = new T.Vector3();
   function update(camera, focus, dt = 1 / 60) {
     stepWeather(Math.min(.1, dt || 0));

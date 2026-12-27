@@ -3,6 +3,7 @@
 :root[data-world=earth]{--ground:#1d2b33;--ink:#fdf3df;--dim:#cdd3cf;--hot:#ffd27a}
 :root[data-world=proxima]{--ground:#241318;--ink:#ffeade;--dim:#e2c0b4;--hot:#ffb36b}
 :root[data-world=circuit]{--ground:#17211a;--ink:#f6f8ee;--dim:#cbd3c2;--hot:#d8e06a}
+:root[data-world=europa]{--ground:#10161f;--ink:#f2f8ff;--dim:#c3d0de;--hot:#ff9a4d}
 :root[data-world=titan]{--ground:#2c1c07;--ink:#fff0cf;--dim:#e6cc9c;--hot:#7fe6d2}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}

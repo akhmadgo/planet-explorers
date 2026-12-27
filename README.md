@@ -93,6 +93,7 @@ The arrow keys also drive, and the gears change by themselves. **Settings** has 
 | Moon, Apollo 17 site | Measured | 1.627 m/s² | None |
 | Earth, Imperial Sand Dunes | Measured | 9.795 m/s² | Worked out from measurements |
 | Titan | Generated | 1.354 m/s² | From the Huygens probe |
+| Europa | Generated, with published ridge sizes | 1.315 m/s² | None |
 | Proxima b | Invented | Estimated | Invented |
 
 The game marks facts as measured, plausible or fiction, and lists its sources under **Real numbers** on the title screen. [docs/REALISM.md](docs/REALISM.md) explains the physics, how it was checked and where it is weak.
