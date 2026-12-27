@@ -24,6 +24,10 @@ If you own any of this material and something here is wrong, please open an issu
 
 The wordmark in `brand/` is drawn with [Mona Sans](https://github.com/github/mona-sans), SIL Open Font License, turned into outlines. The mark is our own. Jupiter in the banner is the same NASA map as in the game (see `europa` above).
 
+## Trailer
+
+`data/site/trailer.mp4` is filmed with the game's own worlds, vehicles and physics. The music and the launch sound are calculated by our own script, and the vehicle sounds come from the game. The voice is made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache License 2.0), run through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT). It is a computer voice and not a recording of a person.
+
 ## Loaded from a CDN
 
 - [three.js](https://threejs.org) 0.180, MIT.
