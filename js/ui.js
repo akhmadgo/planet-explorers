@@ -184,8 +184,9 @@ G.readInput = kind => {
     return { fwd: clamp(go('fwd', o.fwd, 7, 12) + tch.r[1] - X(3), -1, 1), right: clamp(go('right', o.right, 7, 12) + tch.r[0] + X(2), -1, 1), up: clamp(go('up', o.up, 7, 12) + tch.l[1] - X(1), -1, 1), turn: clamp(go('turn', o.turn, 5, 10) + tch.l[0] + X(0), -1, 1), manual, recover: rec };
   }
   const st = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
+  // A key turns the wheel quickly for the first third, so that the vehicle answers at once, and then slowly, so that a tap stays small.
   return { gas: clamp(go('gas', k('KeyW', 'ArrowUp'), 5, 9) + tch.gas + B(7), 0, 1), brake: clamp(go('brake', k('KeyS', 'ArrowDown'), 6, 12) + tch.brake + B(6), 0, 1),
-    steer: clamp(go('steer', st, 3.2, 6) + tch.steer + X(0), -1, 1), handbrake: !!(keys.Space || tch.hb || B(0) > .5), lean: clamp(go('lean', k('KeyE') - k('KeyQ'), 4, 6) - X(3), -1, 1), recover: rec };
+    steer: clamp(go('steer', st, Math.abs(axes.steer) < .35 ? 8 : 3.2, 6) + tch.steer + X(0), -1, 1), handbrake: !!(keys.Space || tch.hb || B(0) > .5), lean: clamp(go('lean', k('KeyE') - k('KeyQ'), 4, 6) - X(3), -1, 1), recover: rec };
 };
 G.readInput.clear = () => { dropKeys(); flip1 = false; for (const a in axes) axes[a] = 0; };
 
