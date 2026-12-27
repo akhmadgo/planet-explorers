@@ -367,7 +367,7 @@ G.makeEvent = (def, opts = {}) => {
     if (def.kind === 'jump') ev.gates = [mk(s0, 'start'), mk(def.rampS, 'ramp'), mk(end, 'finish')];
     else {
       const m = def.gates || Math.max(3, Math.round((end - s0) / (drone ? 60 : 95)));
-      ev.gates.push(mk(s0, 'start')); for (let q = 1; q < m; q++) ev.gates.push(mk(s0 + (end - s0) * q / m, 'gate')); if (!c.closed) ev.gates.push(mk(end, 'finish'));
+      ev.gates.push(mk(s0, 'start')); if (def.gateAt) for (const s of def.gateAt) ev.gates.push(mk(s, 'gate')); else for (let q = 1; q < m; q++) ev.gates.push(mk(s0 + (end - s0) * q / m, 'gate')); if (!c.closed) ev.gates.push(mk(end, 'finish'));
     }
     for (let i = 0; i < c.n; i += 2) ev.line.push([c.lx[i], c.lz[i]]); if (c.closed) ev.line.push([c.lx[0], c.lz[0]]);
   } else if (pads) {
@@ -544,7 +544,7 @@ G.makeEvent = (def, opts = {}) => {
       if (v.state === 'crashed') ev.message = `${v.why || 'You crashed.'} Use Recover (R) to continue.`;
       else if (!drone && up < 0.35) ev.message = 'You are on your side. Use Recover (R) to get back on your wheels.';
       else if (!drone && v.health && v.health.susp.some(s => s <= 0)) ev.message = 'A wheel came off. Use Recover (R) to repair it.';
-      else if (me.missed) ev.message = rc ? 'You cut off part of the track. Turn back and rejoin where you left it.' : `You missed ${ev.gates[me.next].kind === 'gate' ? 'gate ' + me.next : 'the ' + (ev.gates[me.next].kind === 'start' ? 'finish line' : ev.gates[me.next].kind === 'ramp' ? 'ramp' : 'finish line')}. Turn back and go through it.`;
+      else if (me.missed) ev.message = rc ? 'You cut off part of the track. Turn back and rejoin where you left it.' : `You missed ${ev.gates[me.next].kind === 'gate' ? 'gate ' + me.next : 'the ' + (ev.gates[me.next].kind === 'start' ? 'finish line' : ev.gates[me.next].kind === 'ramp' ? 'ramp' : 'finish line')}. ${def.goBack ? 'Press R to go back to it' : 'Turn back and go through it'}.`;
       else if (ev.wrongWay) ev.message = 'Wrong way. Turn around.';
       else if (!drone && G.rubbing?.(v)) ev.message = 'You are scraping along the wall. Steer away from it.';
     }
@@ -558,7 +558,9 @@ G.makeEvent = (def, opts = {}) => {
   function getAuto(skill = 0.97) { return auto[skill] ||= (drone ? makePilot : makeDriver)(ev, me, skill, { brave: 0, push: 0 }, seed * 977 + 5); }
   ev.autopilot = skill => rc?.pilot(me, 1 / 120, true) || getAuto(skill).drive(1 / 120, false);
   ev.auto = getAuto;                              // the driver object behind autopilot(), for tests
-  ev.recover = () => { me.vehicle.recover(); if (c) locate(me); };
+  ev.recover = () => {
+    if (def.goBack && me.missed) { const g = ev.gates[me.next], i = c.ix(g.i - Math.round(26 / c.ds)), v = me.vehicle; v.reset(c.pts[i][0], c.pts[i][1], c.yawC[i]); me.px = v.x; me.py = v.y; me.pz = v.z; me.i = i; me.missed = me.behind = false; locate(me); return; }      // the event allows a missed gate to be tried again from just before it
+    me.vehicle.recover(); if (c) locate(me); };
   ev.restart = restart;
   ev.need = need; ev.project = project;
   ev.adopt = id => {                              // the computer that drove this unit has gone: this one carries on from what it last saw
