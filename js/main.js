@@ -118,7 +118,7 @@ function frame(dt, warm) {
   for (const c of r.cast) c.model.update(c.v, dt); r.me.model.firstPerson?.(eyes());
   cams.update(dt || STEP, p, world, { calm: calm.matches, held: held(), eye: r.me.model.eye }); focus.x = p.x; focus.y = p.y; focus.z = p.z;
   r.view.update(p); r.fx.update(r.cast.filter(c => !c.v.gone).map(c => c.v), dt, cam); world.update(cam, focus, dt); r.ground = p.y - world.ground(p.x, p.z);
-  const h = held(), g = r.ev.gates[r.ev.next]; if (h) pad.feed(world, p, [r.me.model.root], warm ? 1 : 2); paint(world.scene, cam, h && (() => handset(dt, p, g ? Math.hypot(g.x - p.x, g.z - p.z) : null)));
+  const h = held(), g = h && r.ev.gates[r.ev.next]; if (h) pad.feed(world, p, [r.me.model.root], warm ? 1 : 2); paint(world.scene, cam, h && (() => handset(dt, p, g ? Math.hypot(g.x - p.x, g.z - p.z) : null)));
 }
 function handset(dt, p, far) {
   const u = t.input || { fwd: 0, right: 0, up: 0, turn: 0 }, c = p.craft || {};
