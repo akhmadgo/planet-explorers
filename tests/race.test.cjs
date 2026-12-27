@@ -58,6 +58,16 @@ function catalogue() {
   console.log(`catalogue: ${all} events, ${['mars', 'moon', 'titan', 'europa', 'earth'].map(w => w + ' ' + at(w)).join(', ')}; bronze only unlocks ${play(99)}, bronze with every third silver ${play(3)}, every second silver ${play(2)}; last needs ${Math.max(...real.map(e => e.needs))} of ${all * 3}`);
 }
 
+// free roam: every world, with each vehicle its list offers, starts on the ground and can be driven or flown away
+async function roam() {
+  let n = 0; for (const def of G.EVENTS.filter(e => e.kind === 'free')) for (const vehicle of def.vehicles) { n++; const tag = `${def.id} ${vehicle}`; try {
+    const data = await L.worldData(def.world), ev = G.makeEvent({ ...def, vehicle }, { data, env: L.env(def.world), seed: 7 }), v = ev.player, go = driveTo(ev), x = v.x, z = v.z, s = def.start || [0, 0];
+    ok([x, v.y, z, v.yaw].every(Number.isFinite) && Math.hypot(x - s[0], z - s[1]) < 5, `${tag}: starts at ${x}, ${z}`); ok(v.kind === vehicle, `${tag}: got a ${v.kind}`);
+    go(12, vehicle === 'drone' ? { fwd: v.y - data.ground(v.x, v.z) > 2 ? 1 : 0, right: 0, up: .6, turn: 0 } : { gas: .7, brake: 0, steer: 0, handbrake: false, lean: 0 }); ok(ev.state === 'running', `${tag}: is ${ev.state} after 12 s`);
+    const far = vehicle === 'drone' ? v.y - data.ground(x, z) : Math.hypot(v.x - x, v.z - z); ok(far > 3, `${tag}: moved ${far.toFixed(1)} m`);
+  } catch (e) { ok(false, `${tag}: ${e.message}`); } } console.log(`free roam: ${n} starts`);
+}
+
 async function one(id) {
   const def = G.EVENTS.find(e => e.id === id), rows = [], race = def.unit === 'place', f = v => v == null ? '-' : v.toFixed(1); let rivals = null, gate = 0;
   const plan = [[AUTO, 1], [AUTO, 2], [AUTO, 3], ...LEVELS.slice(0, -1).map(s => [s, 1]), [WEAK, 1], [WEAK, 2], [WEAK, 3], [MID, 7]], best = {};
@@ -77,7 +87,7 @@ async function one(id) {
 
 (async () => {
   if (arg && arg !== '--logic') { const r = await one(arg); console.log(process.send ? JSON.stringify(r) : JSON.stringify(r, null, 1)); if (process.send) process.send(r); process.exitCode = r.fails.length ? 1 : 0; return; }
-  const t0 = Date.now(); logic(); if (arg !== '--logic' && G.EVENTS) {
+  const t0 = Date.now(); logic(); await roam(); if (arg !== '--logic' && G.EVENTS) {
     console.log('physics commits: ' + L.stamp()); catalogue(); await grids(); const list = G.EVENTS.filter(e => e.medals).map(e => e.id), out = {}, queue = list.slice();
     await Promise.all([...Array(Math.max(2, os.cpus().length - 2))].map(async () => { let id; while ((id = queue.shift())) await new Promise(done => { const p = cp.fork(__filename, [id], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] }); let err = ''; p.stderr.on('data', d => { err += d; }); p.on('message', m => { out[id] = m; }); p.on('exit', () => { if (!out[id]) fails.push(id + ': ' + err.slice(0, 400)); done(); }); }); }));
     const v = r => r.unit === 'place' ? r => r.time?.toFixed(0) : r => r.value == null ? 'fail' : r.value.toFixed(1), M = { gold: 'G', silver: 'S', bronze: 'B', null: '-' };
