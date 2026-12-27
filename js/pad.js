@@ -5,7 +5,8 @@ G.makePad = R => {
   const cs = new THREE.Scene(), cc = new THREE.PerspectiveCamera(32, 1, .1, 50), pad = new THREE.Group(); cs.add(pad); cc.position.z = 8;
   const add = (g, m, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); par.add(o); return o; };
   const key = new THREE.DirectionalLight(0xffe3c2, 2.6), hemi = new THREE.HemisphereLight(0xe2b78f, 0x8a5233, .7); key.position.set(-3, 5, 4); cs.add(key, hemi);
-  const feed = new THREE.WebGLRenderTarget(512, 288, { type: THREE.HalfFloatType, samples: 4 }), feedCam = new THREE.PerspectiveCamera(70, 16 / 9, .1, 16000);
+  const feed = new THREE.WebGLRenderTarget(512, 288, { samples: 4, colorSpace: THREE.SRGBColorSpace }), feedCam = new THREE.PerspectiveCamera(70, 16 / 9, .1, 16000);
+  feed.isXRRenderTarget = true; feed.texture.internalFormat = 'RGBA8';      // finished screen colours, as in js/pace.js: the ground and the houses need no second set of shaders for this small picture
   const sc2 = document.createElement('canvas'); sc2.width = 768; sc2.height = 432; const x = sc2.getContext('2d'), sT = new THREE.CanvasTexture(sc2); sT.colorSpace = THREE.SRGBColorSpace; sT.anisotropy = 4;
   const sticks = [];
   { const shell = M(0x2a2c30, .55, .1), trim = M(0x15161a, .45, .2), met = M(0xb9bdc4, .3, .9), rub = M(0x101114, .85), lamp = c => new THREE.MeshBasicMaterial({ color: c }), suit = M(0xd9d4cb, .9), cuff = M(0xc4552d, .7), palm = M(0x55585e, .9);
@@ -17,7 +18,7 @@ G.makePad = R => {
     o.bezierCurveTo(-.9, -.56, -.98, -.6, -1.04, -.76); o.bezierCurveTo(-1.12, -.95, -1.44, -.95, -1.5, -.74); o.bezierCurveTo(-1.56, -.5, -1.52, -.15, -1.48, .25); o.bezierCurveTo(-1.47, .44, -1.42, .6, -1.2, .6);
     at(new THREE.ExtrudeGeometry(o, { depth: .22, bevelEnabled: true, bevelSize: .05, bevelThickness: .07, bevelSegments: 6, curveSegments: 20 }), shell, 0, 0, -.29);
     at(slab(1.5, .9, .05, .05), trim, 0, .06, 0);
-    const scr = new THREE.PlaneGeometry(1.38, .776), f = at(scr, new THREE.MeshBasicMaterial({ map: feed.texture }), 0, .07, .073), t = at(scr, new THREE.MeshBasicMaterial({ map: sT, transparent: true, toneMapped: false }), 0, .07, .075); f.castShadow = t.castShadow = false;
+    const scr = new THREE.PlaneGeometry(1.38, .776), f = at(scr, new THREE.ShaderMaterial({ toneMapped: false, uniforms: { t: { value: feed.texture } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);}' }), 0, .07, .073), t = at(scr, new THREE.MeshBasicMaterial({ map: sT, transparent: true, toneMapped: false }), 0, .07, .075); f.castShadow = t.castShadow = false;
     for (const s of [-1, 1]) {
       const X = s * 1.09, Y = .2; at(flatC(.27, .03), trim, X, Y, .0); at(new THREE.TorusGeometry(.265, .018, 12, 48), met, X, Y, .018); at(flatC(.225, .01), rub, X, Y, .018);
       const g = new THREE.Group(); g.position.set(X, Y, -.02); pad.add(g); at(new THREE.SphereGeometry(.15, 28, 14, 0, 6.2832, 0, 1.25).rotateX(Math.PI / 2), rub, 0, 0, -.02, g); at(flatC(.028, .24, 16), met, 0, 0, .2, g); at(flatC(.075, .05, 28), met, 0, 0, .33, g); at(flatC(.06, .02, 28), rub, 0, 0, .36, g);
@@ -39,7 +40,7 @@ G.makePad = R => {
   }
   const Vup = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
   const bone = (m, a, b) => { const d = vc.copy(b).sub(a), L = d.length(); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(Vup, d.divideScalar(L)); m.scale.set(1, L, 1); };
-  const e = new THREE.Euler(0, 0, 0, 'YXZ'); let n = 0;
+  const e = new THREE.Euler(0, 0, 0, 'YXZ'); let n = 0, drawn = 0;
   const T = (t, X, Y, z, al = 'left', c = '#fff', w = 600) => { x.font = `${w} ${z}px Barlow, sans-serif`; x.textAlign = al; x.fillStyle = c; x.fillText(t, X, Y); };
   return {
     setWorld(w) { cs.environment = w.scene.environment; },
@@ -59,6 +60,7 @@ G.makePad = R => {
     },
     // s: { mode, battery 0..1, target, height, speed, lift, weight, lost }
     screen(s) {
+      if (drawn++ % 4) return;                                  // 15 times a second is enough to read numbers
       x.clearRect(0, 0, 768, 432); x.fillStyle = 'rgba(12,10,10,.72)'; x.fillRect(0, 0, 768, 58); x.fillRect(0, 318, 768, 114);
       T(s.mode, 20, 40, 30); T(`${Math.round(s.battery * 100)}%`, 748, 40, 30, 'right', s.battery < .2 ? '#ff8d75' : '#fff'); T(s.target, 444, 40, 30, 'center', '#8fd4ff');
       T(s.height.toFixed(1) + ' m', 20, 368, 46); T('height', 20, 408, 26, 'left', '#e0bfa3', 500); T(s.speed.toFixed(1) + ' m/s', 212, 368, 46); T('speed', 212, 408, 26, 'left', '#e0bfa3', 500);

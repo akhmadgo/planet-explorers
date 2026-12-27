@@ -468,7 +468,7 @@ class Prints {                                            // footprints and kick
   }
   update(dt, w) { const g = w.f.g, rho = w.f.rho, drag = rho ? 1 + 5 * min(1, rho) : 0; let any = false; for (let j = 0; j < this.P; j++) { if (this.life[j] <= 0) continue; any = true; const o = j * 3, k = exp(-drag * dt); this.vel[o] *= k; this.vel[o + 2] *= k; this.vel[o + 1] = this.vel[o + 1] * k - g * dt * (rho > .5 ? .12 : rho ? .5 : 1); for (let d = 0; d < 3; d++) this.pos[o + d] += this.vel[o + d] * dt;
       if (rho) { this.life[j] -= dt / (rho > .5 ? 1.3 : 1); this.inf[j * 2] += dt * .11; this.inf[j * 2 + 1] = .28 * max(0, this.life[j]); } if (this.pos[o + 1] < w.data.ground(this.pos[o], this.pos[o + 2])) { if (!rho) this.life[j] = 0; else { this.vel[o + 1] = 0; this.pos[o + 1] += .005; } } if (this.life[j] <= 0) { this.inf[j * 2 + 1] = 0; this.pos[o + 1] = -1e4; } }
-    if (any) { this.pg.attributes.position.needsUpdate = this.pg.attributes.aI.needsUpdate = true; this.pm.uniforms.H.value = (globalThis.innerHeight || 900) * min(2, globalThis.devicePixelRatio || 1); } }
+    if (any) { this.pg.attributes.position.needsUpdate = this.pg.attributes.aI.needsUpdate = true; this.pm.uniforms.H.value = (globalThis.innerHeight || 900) * min(2, globalThis.devicePixelRatio || 1) * (G.dots?.k ?? 1); } }
   dispose() { this.parent.remove(this.mesh, this.pts); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); this.pg.dispose(); this.pm.dispose(); this.tex.dispose(); }
 }
 

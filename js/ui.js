@@ -400,7 +400,7 @@ G.makeUI = root => {
   const fbot = () => { const f = props.factory; return props.tab === 'hold' ? f.puzzles[props.robot] : f.robot(props.robot); };
   function click2(k, v, x, a) {
     const re = o => { const y = scr.scrollTop; show(cur, Object.assign(props, o)); scr.scrollTop = y; return true; };
-    if (k === 'mission') { nav('mission', { id: v }); return true; } if (k === 'mlocked') { const m = miss(v), q = (m.needs || []).map(miss).find(q => q && !story().done(q.id)); toast(`${m.title} opens after ${q ? q.title : 'the missions above it'}.`); return true; }
+    if (k === 'mission') { emit('pickEvent', { id: v, def: miss(v) }); nav('mission', { id: v }); return true; } if (k === 'mlocked') { const m = miss(v), q = (m.needs || []).map(miss).find(q => q && !story().done(q.id)); toast(`${m.title} opens after ${q ? q.title : 'the missions above it'}.`); return true; }
     if (k === 'gomission') { goM(v === 'new'); return true; } if (k === 'nextm') { props = { def: props.next }; goM(); return true; }
     if (k === 'retry') { play({}); emit('retry'); return true; } if (k === 'leave') { list(); return true; }
     if (k === 'xw') return re({ world: v, site: null }); if (k === 'xs') { re({ site: v }); if (innerWidth > 900) $('#xgo').focus(); return true; } if (k === 'xh') return re({ how: v }); if (k === 'xkeys') { nav('keys', { kind: props.how === 'walk' ? 'walker' : props.how }); return true; }
@@ -549,7 +549,7 @@ G.makeUI = root => {
       const F = auto ? { name: a.title || 'About this', facts: [a] } : siteNow || { name: a.title || 'About this', facts: [a] }, nt = !auto && s.notes?.length ? s.notes : null; Hm(E.card, `<h2>${esc(F.title || F.name)}</h2>${F.blurb ? `<p>${esc(F.blurb)}</p>` : ''}<ul class="facts2">${(F.facts || []).map(fact).join('')}</ul>${nt ? `${siteNow.blurb || siteNow.facts ? '<h3>What you found out</h3>' : ''}<ul class="dots">${nt.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}<button data-a="closecard">Close ${kb('I', 1)}</button>`);
     }
     function map(s, p, head, obj) {
-      if (!mw) return; const R = mw / 2, sc = R / (kind === 'walker' ? 70 : clamp(150 + Math.abs(num(p.speed)) * 7, 150, 460)), st = getComputedStyle(html), ink = st.getPropertyValue('--ink'), hot = st.getPropertyValue('--hot'), gr = st.getPropertyValue('--ground'), c = Math.cos(head), sn = Math.sin(head), P = (x, z) => { const dx = x - p.x, d = z - p.z; return [R + (dx * c - d * sn) * sc, R + (dx * sn + d * c) * sc]; }, dot = (o, r, f, al = 1) => { const [x, y] = P(o.x, o.z); if (x < -9 || y < -9 || x > mw + 9 || y > mw + 9) return; ctx.globalAlpha = al; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = f; ctx.fill(); ctx.globalAlpha = 1; };
+      if (!mw) return; const R = mw / 2, sc = R / (kind === 'walker' ? 70 : clamp(150 + Math.abs(num(p.speed)) * 7, 150, 460)), { ink, hot, gr } = G.inks(), c = Math.cos(head), sn = Math.sin(head), P = (x, z) => { const dx = x - p.x, d = z - p.z; return [R + (dx * c - d * sn) * sc, R + (dx * sn + d * c) * sc]; }, dot = (o, r, f, al = 1) => { const [x, y] = P(o.x, o.z); if (x < -9 || y < -9 || x > mw + 9 || y > mw + 9) return; ctx.globalAlpha = al; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = f; ctx.fill(); ctx.globalAlpha = 1; };
       ctx.clearRect(0, 0, mw, mw); ctx.save(); ctx.beginPath(); ctx.arc(R, R, R, 0, 7); ctx.clip();
       for (const q of s.sites || sites(p0.world)) { const [x, y] = P(q.x, q.z); ctx.globalAlpha = .16; ctx.beginPath(); ctx.arc(x, y, Math.max(5, num(q.r, 25) * sc), 0, 7); ctx.fillStyle = ink; ctx.fill(); ctx.globalAlpha = 1; } for (const q of s.spots || []) dot(q, 2.4, ink, .75); for (const q of s.vehicles || []) { const [x, y] = P(q.x, q.z); ctx.fillStyle = '#e6542c'; ctx.fillRect(x - 4.5, y - 4.5, 9, 9); } for (const q of s.robots || []) dot(q, 4.5, '#d9dee3');
       if (obj && Number.isFinite(obj.x)) { let [x, y] = P(obj.x, obj.z); const dx = x - R, dy = y - R, l = Math.hypot(dx, dy), m = R - 11; if (l > m) { x = R + dx / l * m; y = R + dy / l * m; } ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = hot; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = gr; ctx.stroke(); }
@@ -603,7 +603,7 @@ G.makeUI = root => {
     requestAnimationFrame(() => { size(); hints(); }); hints(); tools();
 
     function map(ev, p, head) {
-      if (!mw) return; const R = mw / 2, sc = R / clamp(150 + Math.abs(num(p.speed)) * 7, 150, 460), st = getComputedStyle(html), ink = st.getPropertyValue('--ink'), hot = st.getPropertyValue('--hot'), gr = st.getPropertyValue('--ground'), c = Math.cos(head), s = Math.sin(head);
+      if (!mw) return; const R = mw / 2, sc = R / clamp(150 + Math.abs(num(p.speed)) * 7, 150, 460), { ink, hot, gr } = G.inks(), c = Math.cos(head), s = Math.sin(head);
       const P = (x, z) => { const dx = x - p.x, dz = z - p.z; return [R + (dx * c - dz * s) * sc, R + (dx * s + dz * c) * sc]; };
       ctx.clearRect(0, 0, mw, mw); ctx.save(); ctx.beginPath(); ctx.arc(R, R, R, 0, 7); ctx.clip(); const L = ev.line || [];
       if (L.length > 1) { ctx.beginPath(); L.forEach((a, i) => { const [x, y] = P(a[0] ?? a.x, a[1] ?? a.z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (num(ev.def?.laps, 1) > 1 || ev.def?.closed) ctx.closePath(); ctx.lineJoin = 'round'; ctx.strokeStyle = ink; ctx.globalAlpha = .5; ctx.lineWidth = 5; ctx.stroke(); ctx.globalAlpha = 1; }
